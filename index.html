@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -44,7 +44,29 @@
         .btn-danger { background: #dc2626; }
         .btn-teal { background: #0f766e; }
 
-        /* Scanner Shells (Mid & Surface) */
+        body:not(.admin-unlocked) #downloadPdfBtn,
+        body:not(.admin-unlocked) #downloadMidPdfBtn,
+        body:not(.admin-unlocked) .admin-only-action {
+            display: none !important;
+        }
+
+        body.clean-card-mode header,
+        body.clean-card-mode .verified-banner,
+        body.clean-card-mode .tabs,
+        body.clean-card-mode .surface-scanner-wrap,
+        body.clean-card-mode .remote-bar {
+            display: none !important;
+        }
+        body.clean-card-mode .wrap {
+            max-width: 460px;
+            margin: 14px auto 28px;
+        }
+        body.clean-card-mode #cardView {
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            padding: 20px 18px;
+        }
+
         .scanner-shell {
             background: #0b1320; color: #f8fafc; border-radius: 16px;
             padding: 18px; box-shadow: 0 12px 28px rgba(0,0,0,0.18); margin-bottom: 16px;
@@ -113,16 +135,12 @@
         .field-label { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
         .field-value { font-size: 0.96rem; font-weight: 500; word-break: break-word; }
 
-        /* PDF Stage & Draggable Overlays */
         .pdf-stage {
             position: relative; width: 100%; background: #1e293b; border-radius: 10px;
             overflow: hidden; min-height: 300px; display: flex; align-items: center; justify-content: center;
         }
         .pdf-stage canvas { width: 100%; height: auto; display: block; background: #fff; }
-        .ov {
-            position: absolute; transform: translate(-50%, -50%);
-            z-index: 6; touch-action: none; user-select: none;
-        }
+        .ov { position: absolute; transform: translate(-50%, -50%); z-index: 6; touch-action: none; user-select: none; }
         .ov-text {
             background: #ffffff; color: #0f172a; padding: 2px 8px; font-weight: 700;
             font-size: 0.86rem; border-radius: 3px; border: 1px dashed rgba(15,76,129,0.5);
@@ -138,10 +156,7 @@
         }
         .ov-qr small { display: block; font-size: 0.65rem; font-weight: 700; color: var(--brand); margin-top: 2px; }
 
-        /* Document Pages (Marksheet & Certificate) */
-        .doc-page {
-            border: 8px double var(--brand); padding: 26px; background: #fff; position: relative;
-        }
+        .doc-page { border: 8px double var(--brand); padding: 26px; background: #fff; position: relative; }
         .doc-header {
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
             border-bottom: 2px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; text-align: center;
@@ -162,7 +177,6 @@
             display: flex; justify-content: space-between; align-items: center; gap: 12px;
         }
 
-        /* Floating Scan Remote */
         .remote-bar {
             position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
             width: min(740px, 95%); background: #0b1320; color: #fff; border: 1px solid #334155;
@@ -174,7 +188,6 @@
             background: #1e293b; color: #fff; font-size: 0.88rem;
         }
 
-        /* Modals */
         .modal {
             display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
             align-items: center; justify-content: center; padding: 14px; z-index: 1000;
@@ -186,6 +199,10 @@
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
         .fg label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
         .fg input, .fg select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; }
+        .naming-note {
+            background: #f8fafc; border: 1px solid var(--line); border-radius: 10px;
+            padding: 10px 12px; margin-top: 12px; font-size: 0.84rem; color: var(--ink);
+        }
         .rec-item {
             display: flex; justify-content: space-between; align-items: center; gap: 8px;
             padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 8px; flex-wrap: wrap;
@@ -199,10 +216,10 @@
         }
     </style>
 </head>
-<body>
+<body class="clean-card-mode">
     <header>
         <div class="brand">
-            <img src="logo.png" onerror="this.style.display='none'" alt="Logo">
+            <img id="headerLogo" src="logo.png" alt="Logo">
             <div>
                 <h1 id="headerTitle">Trainee Verification Portal</h1>
                 <p>Dual Scanner, PDF Overlay Studio, Marksheet & Certificate</p>
@@ -211,7 +228,6 @@
     </header>
 
     <div class="wrap">
-        <!-- Middle Scanner Gate -->
         <section class="scanner-shell" id="midSection">
             <div class="scanner-top">
                 <h2>Middle Scanner Gate</h2>
@@ -231,14 +247,12 @@
             <p id="midErr" style="color:#fca5a5; font-size:0.85rem; margin-top:8px; display:none;"></p>
         </section>
 
-        <!-- Verification Loader -->
         <div class="verify-loader" id="verifyLoader">
             <div class="spinner"></div>
             <h3 style="color:var(--brand);">Verifying Trainee Record...</h3>
             <p style="color:var(--muted); font-size:0.88rem; margin-top:4px;">Loading profile, PDF overlays, marksheet & certificate</p>
         </div>
 
-        <!-- Verified Banner -->
         <div class="verified-banner" id="verifiedBanner">
             <img id="bannerPhoto" src="" alt="Candidate">
             <div>
@@ -247,16 +261,14 @@
             </div>
         </div>
 
-        <!-- View Switcher Tabs -->
         <div class="tabs" id="viewTabs">
             <button class="btn" onclick="switchView('card')">Trainee Details Card</button>
             <button class="btn btn-accent" onclick="switchView('pdf')">PDF Overlay Studio</button>
             <button class="btn" onclick="switchView('marksheet')">Marksheet</button>
             <button class="btn btn-gold" onclick="switchView('certificate')">Certificate</button>
-            <button class="btn btn-teal" onclick="window.print()">Print / Save PDF</button>
+            <button class="btn btn-teal admin-only-action" onclick="window.print()">Print / Save PDF</button>
         </div>
 
-        <!-- View 1: Vertical Trainee Details Card + Surface Scanner -->
         <section class="panel-card" id="cardView">
             <div class="scanner-shell surface-scanner-wrap" id="surfaceScanner">
                 <div class="scanner-top">
@@ -305,11 +317,13 @@
             </div>
         </section>
 
-        <!-- View 2: PDF Overlay Studio (Drag Photo, QR Scanner, Name, Father, Mother, DOB, Years, Marks) -->
         <section class="panel-card" id="pdfView">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
                 <h3>PDF Overlay Studio (Drag items directly on PDF)</h3>
-                <a class="btn btn-teal" id="downloadPdfBtn" download style="display:none;">Download Attached PDF</a>
+                <div class="row" style="margin:0;">
+                    <a class="btn" id="downloadMidPdfBtn" download style="display:none;">Download Mid PDF</a>
+                    <a class="btn btn-teal" id="downloadPdfBtn" download style="display:none;">Download Result PDF</a>
+                </div>
             </div>
             <div class="pdf-stage" id="pdfStage">
                 <div id="pdfEmpty" style="color:#cbd5e1; padding:30px; text-align:center;">
@@ -331,11 +345,10 @@
             </div>
         </section>
 
-        <!-- View 3: Statement of Marks -->
         <section class="panel-card" id="marksheetView">
             <div class="doc-page">
                 <div class="doc-header">
-                    <img class="doc-logo" src="logo.png" onerror="this.style.visibility='hidden'" alt="Logo">
+                    <img class="doc-logo doc-png-badge" src="logo.png" alt="Logo">
                     <div>
                         <h2 id="msCenter"></h2>
                         <div id="msAddress" style="font-size:0.88rem; color:var(--muted);"></div>
@@ -364,11 +377,10 @@
             </div>
         </section>
 
-        <!-- View 4: Trade Certificate -->
         <section class="panel-card" id="certificateView">
             <div class="doc-page" style="border-color:var(--gold);">
                 <div class="doc-header" style="border-bottom-color:var(--gold);">
-                    <img class="doc-logo" src="logo.png" onerror="this.style.visibility='hidden'" alt="Logo">
+                    <img class="doc-logo doc-png-badge" src="logo.png" alt="Logo">
                     <div>
                         <h2 id="certCenter"></h2>
                         <div id="certAddress" style="font-size:0.88rem; color:var(--muted);"></div>
@@ -385,7 +397,6 @@
         </section>
     </div>
 
-    <!-- Floating Scan Remote -->
     <div class="remote-bar">
         <button class="btn" onclick="stepRecord(-1)">Prev</button>
         <input id="remoteRoll" placeholder="Roll No">
@@ -393,10 +404,9 @@
         <button class="btn" onclick="stepRecord(1)">Next</button>
         <button class="btn" onclick="toggleLayer('ovQrScanner')">QR Layer</button>
         <button class="btn" onclick="openMiddleGate()">Mid Gate</button>
-        <button class="btn btn-teal" onclick="window.print()">Print</button>
+        <button class="btn btn-teal admin-only-action" onclick="window.print()">Print</button>
     </div>
 
-    <!-- Admin Login (Ctrl + Shift + A) -->
     <div class="modal" id="loginModal">
         <div class="modal-box" style="max-width:360px;">
             <h3 style="margin-bottom:10px;">Admin Login</h3>
@@ -408,11 +418,10 @@
         </div>
     </div>
 
-    <!-- Admin Panel -->
     <div class="modal" id="adminModal">
         <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <h3>Admin Panel — Add / Edit Trainee, Marks, PDF & Coordinates</h3>
+                <h3>Admin Panel — Add / Edit Trainee, Marks, PDFs & Coordinates</h3>
                 <button class="btn btn-danger" onclick="closeModals()">Close</button>
             </div>
             <form onsubmit="saveRecord(event)">
@@ -442,11 +451,15 @@
                     <div class="fg"><label>Subject 3 Marks</label><input id="m3" type="number" min="0" max="100" value="78"></div>
                     <div class="fg"><label>Subject 4 Marks</label><input id="m4" type="number" min="0" max="100" value="82"></div>
                     <div class="fg"><label>Subject 5 Marks</label><input id="m5" type="number" min="0" max="100" value="86"></div>
-                    <div class="fg"><label>Result / Marksheet PDF</label><input type="file" id="fPdf" accept="application/pdf"></div>
+                    <div class="fg"><label>Middle / Mask Card PDF</label><input type="file" id="fMidPdf" accept="application/pdf"></div>
+                    <div class="fg"><label>Result PDF</label><input type="file" id="fPdf" accept="application/pdf"></div>
                     <div class="fg"><label>Candidate Photo</label><input type="file" id="fPhoto" accept="image/*"></div>
                 </div>
+                <div class="naming-note" id="pdfNamingHint">
+                    Expected PDF Names: <b>ROLL_mid.pdf</b> (Middle / Mask Card) &amp; <b>ROLL_result.pdf</b> (Result)
+                </div>
                 <div class="row" style="margin-top:14px;">
-                    <button class="btn" style="flex:1;" type="submit">Save & Update All Views</button>
+                    <button class="btn" style="flex:1;" type="submit">Save &amp; Update All Views</button>
                     <button class="btn btn-accent" type="button" onclick="clearAdminForm()">Clear</button>
                 </div>
             </form>
@@ -460,21 +473,57 @@
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
+        const fallbackBadgePng = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Ccircle cx='48' cy='48' r='44' fill='%230f4c81' stroke='%23ea580c' stroke-width='5'/%3E%3Ctext x='48' y='56' text-anchor='middle' fill='%23ffffff' font-size='24' font-family='Arial' font-weight='bold'%3EV%3C/text%3E%3C/svg%3E";
         const fallbackAvatar = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Crect width='140' height='140' fill='%23e5e7eb'/%3E%3Ccircle cx='70' cy='52' r='26' fill='%239ca3af'/%3E%3Cpath d='M24 128c0-26 20-40 46-40s46 14 46 40' fill='%239ca3af'/%3E%3C/svg%3E";
+
+        document.querySelectorAll("img[src='logo.png']").forEach(img => {
+            img.addEventListener("error", () => { img.src = fallbackBadgePng; }, { once: true });
+        });
+
         let uploadedPhoto = "";
         let editingPhoto = "";
         let currentRoll = "";
         let activePdfUrl = "";
+        let activeMidPdfUrl = "";
+        let isAdminUnlocked = false;
+
+        function buildPdfFileNames(roll) {
+            const clean = (roll || "ROLL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+            return {
+                midName: `${clean}_mid.pdf`,
+                resultName: `${clean}_result.pdf`
+            };
+        }
+
+        function refreshNamingHint() {
+            const roll = document.getElementById("fRoll").value.trim() || "ROLL";
+            const names = buildPdfFileNames(roll);
+            document.getElementById("pdfNamingHint").innerHTML =
+                `Expected PDF Names: <b>${names.midName}</b> (Middle / Mask Card) &amp; <b>${names.resultName}</b> (Result)`;
+        }
+
+        function autoBindPdfFiles() {
+            const rollInput = document.getElementById("fRoll");
+            const midInput = document.getElementById("fMidPdf");
+            const resInput = document.getElementById("fPdf");
+            [midInput, resInput].forEach(inp => {
+                inp.addEventListener("change", () => {
+                    const file = inp.files[0];
+                    if (file && !rollInput.value.trim()) {
+                        const match = file.name.match(/[A-Za-z0-9_-]+/);
+                        if (match) rollInput.value = match[0].replace(/_(mid|result)$/i, "").toUpperCase();
+                    }
+                    refreshNamingHint();
+                });
+            });
+            rollInput.addEventListener("input", refreshNamingHint);
+        }
+        autoBindPdfFiles();
 
         const defaultPos = {
-            nameX: 34, nameY: 22,
-            fatherX: 34, fatherY: 27,
-            motherX: 34, motherY: 32,
-            dobX: 34, dobY: 37,
-            yearsX: 34, yearsY: 42,
-            marksX: 34, marksY: 49,
-            photoX: 80, photoY: 25,
-            qrX: 84, qrY: 84
+            nameX: 34, nameY: 22, fatherX: 34, fatherY: 27, motherX: 34, motherY: 32,
+            dobX: 34, dobY: 37, yearsX: 34, yearsY: 42, marksX: 34, marksY: 49,
+            photoX: 80, photoY: 25, qrX: 84, qrY: 84
         };
 
         const demoRecord = {
@@ -501,13 +550,15 @@
             marks: [84, 90, 78, 82, 86],
             photo: fallbackAvatar,
             pdf: null,
-            pdfName: "",
+            pdfName: "DEMO-2026-01_result.pdf",
+            midPdf: null,
+            midPdfName: "DEMO-2026-01_mid.pdf",
             pos: { ...defaultPos }
         };
 
         function openDB() {
             return new Promise((res, rej) => {
-                const req = indexedDB.open("portal_master_v1", 1);
+                const req = indexedDB.open("portal_master_v2", 1);
                 req.onupgradeneeded = () => req.result.createObjectStore("records", { keyPath: "roll" });
                 req.onsuccess = () => res(req.result);
                 req.onerror = () => rej(req.error);
@@ -585,7 +636,7 @@
                 }
             }
             function verify() {
-                const roll = document.getElementById(cfg.inputId).value.trim();
+                const roll = document.getElementById(cfg.inputId).value.trim().toUpperCase();
                 if (!roll) return;
                 stopCam();
                 loadRecord(roll);
@@ -604,6 +655,7 @@
 
         function openMiddleGate() {
             surfaceController.stopCam();
+            document.body.classList.remove("clean-card-mode");
             document.getElementById("midSection").style.display = "block";
             document.getElementById("midRollInput").value = currentRoll || "";
         }
@@ -661,9 +713,22 @@
             const canvas = document.getElementById("pdfCanvas");
             const empty = document.getElementById("pdfEmpty");
             const dl = document.getElementById("downloadPdfBtn");
+            const dlMid = document.getElementById("downloadMidPdfBtn");
+            const names = buildPdfFileNames(rec.roll);
+
             if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+            if (activeMidPdfUrl) URL.revokeObjectURL(activeMidPdfUrl);
             activePdfUrl = "";
+            activeMidPdfUrl = "";
             dl.style.display = "none";
+            dlMid.style.display = "none";
+
+            if (rec.midPdf) {
+                activeMidPdfUrl = URL.createObjectURL(rec.midPdf);
+                dlMid.href = activeMidPdfUrl;
+                dlMid.download = rec.midPdfName || names.midName;
+                if (isAdminUnlocked) dlMid.style.display = "inline-block";
+            }
 
             if (!rec.pdf) {
                 canvas.style.display = "none";
@@ -679,8 +744,8 @@
                 await page.render({ canvasContext: ctx, viewport: vp }).promise;
                 activePdfUrl = URL.createObjectURL(rec.pdf);
                 dl.href = activePdfUrl;
-                dl.download = rec.pdfName || `${rec.roll}_result.pdf`;
-                dl.style.display = "inline-block";
+                dl.download = rec.pdfName || names.resultName;
+                if (isAdminUnlocked) dl.style.display = "inline-block";
             }
 
             const total = rec.marks.reduce((a, b) => a + Number(b || 0), 0);
@@ -782,6 +847,7 @@
                 await renderPdfAndOverlays(rec);
                 document.getElementById("viewTabs").style.display = "flex";
                 switchView("card");
+                document.body.classList.add("clean-card-mode");
             }, 650);
         }
 
@@ -811,13 +877,26 @@
                 e.preventDefault();
                 document.getElementById("loginModal").style.display = "flex";
             }
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "r") {
+                e.preventDefault();
+                document.body.classList.toggle("clean-card-mode");
+            }
         });
+
         function checkAdmin() {
             if (document.getElementById("adminPass").value === "admin123") {
+                isAdminUnlocked = true;
+                document.body.classList.add("admin-unlocked");
+                document.body.classList.remove("clean-card-mode");
                 closeModals();
                 renderRecordsList();
+                refreshNamingHint();
                 document.getElementById("adminModal").style.display = "flex";
-            } else alert("Invalid password");
+                if (activePdfUrl) document.getElementById("downloadPdfBtn").style.display = "inline-block";
+                if (activeMidPdfUrl) document.getElementById("downloadMidPdfBtn").style.display = "inline-block";
+            } else {
+                alert("Invalid password");
+            }
         }
         function closeModals() {
             document.getElementById("loginModal").style.display = "none";
@@ -826,6 +905,7 @@
         function clearAdminForm() {
             document.querySelector("#adminModal form").reset();
             uploadedPhoto = ""; editingPhoto = "";
+            refreshNamingHint();
         }
 
         document.getElementById("fPhoto").addEventListener("change", (e) => {
@@ -839,7 +919,9 @@
         async function saveRecord(e) {
             e.preventDefault();
             const roll = document.getElementById("fRoll").value.trim().toUpperCase();
+            const names = buildPdfFileNames(roll);
             const prev = (await getRecord(roll)) || {};
+            const midFile = document.getElementById("fMidPdf").files[0] || prev.midPdf || null;
             const pdfFile = document.getElementById("fPdf").files[0] || prev.pdf || null;
             const rec = {
                 roll,
@@ -864,8 +946,10 @@
                 issueDate: document.getElementById("fIssueDate").value.trim(),
                 marks: [1, 2, 3, 4, 5].map(n => Number(document.getElementById("m" + n).value || 0)),
                 photo: uploadedPhoto || editingPhoto || prev.photo || fallbackAvatar,
+                midPdf: midFile,
+                midPdfName: names.midName,
                 pdf: pdfFile,
-                pdfName: pdfFile ? pdfFile.name : (prev.pdfName || ""),
+                pdfName: names.resultName,
                 pos: prev.pos || { ...defaultPos }
             };
             uploadedPhoto = ""; editingPhoto = "";
@@ -888,6 +972,7 @@
             [1, 2, 3, 4, 5].forEach((n, i) => set("m" + n, r.marks[i] ?? 0));
             editingPhoto = r.photo || "";
             uploadedPhoto = "";
+            refreshNamingHint();
         }
 
         async function renderRecordsList() {
@@ -906,6 +991,7 @@
         }
 
         window.onload = () => {
+            refreshNamingHint();
             const q = new URLSearchParams(location.search).get("roll");
             loadRecord((q || demoRecord.roll).toUpperCase());
         };
