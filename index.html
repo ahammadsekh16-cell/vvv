@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITI NTC & Consolidated Marks Portal</title>
+    <style>
+        :root {
+            --primary: #0f3d7c;
+            --accent: #d97706;
+            --bg: #eef2f6;
+            --ink: #111827;
+            --ok: #15803d;
+            --err: #b91c1c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
+        body { background: var(--bg); color: var(--ink); }
+
+        header { background: var(--primary); color: #fff; padding: 12px 18px; box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+        .hdr { max-width: 1140px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand img { width: 54px; height: 54px; object-fit: contain; background: #fff; border-radius: 50%; padding: 3px; }
+        .brand h1 { font-size: 1.15rem; }
+        .brand p { font-size: 0.82rem; opacity: 0.9; }
+
+        nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        nav button { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 7px 13px; border-radius: 5px; cursor: pointer; font-weight: 600; }
+        nav button.active, nav button:hover { background: var(--accent); border-color: var(--accent); }
+
+        .wrap { max-width: 1080px; margin: 22px auto; padding: 0 12px; }
+        .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.06); margin-bottom: 18px; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        h2 { color: var(--primary); font-size: 1.15rem; margin-bottom: 12px; border-bottom: 2px solid #e5e7eb; padding-bottom: 6px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+
+        .fg { margin-bottom: 10px; }
+        label { display: block; font-size: 0.83rem; font-weight: 600; margin-bottom: 3px; }
+        input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 0.92rem; }
+
+        .btn { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: 600; }
+        .btn-warn { background: var(--accent); }
+        .btn-ok { background: var(--ok); }
+        .btn-del { background: var(--err); }
+
+        .msg { margin-top: 10px; padding: 9px 12px; border-radius: 5px; display: none; font-weight: 600; }
+        .msg.err { display: block; background: #fee2e2; color: var(--err); }
+        .msg.ok { display: block; background: #dcfce7; color: var(--ok); }
+
+        /* Hidden Admin Modal */
+        #admin-modal {
+            display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.72);
+            z-index: 9999; overflow: auto; padding: 24px 12px;
+        }
+        .modal-box { max-width: 1020px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 22px; }
+
+        /* NTC & Consolidated Marks Sheets */
+        #output-area { display: none; }
+        .toolbar { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+
+        .doc-page { position: relative; background: #fff; border: 2px solid #1f2937; padding: 18px 22px; margin-bottom: 18px; overflow: hidden; z-index: 1; }
+        .doc-page::before {
+            content: ""; position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+            width: 260px; height: 260px; background: url('logo.png') center/contain no-repeat; opacity: 0.12; z-index: -1;
+        }
+
+        .top-meta { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; }
+        .doc-head { display: grid; grid-template-columns: 96px 1fr 96px; align-items: center; gap: 12px; }
+        .photo-box { width: 92px; height: 110px; object-fit: cover; border: 1.5px solid #111827; background: #f8fafc; }
+        .qr-canvas { width: 92px; height: 92px; border: 1.5px solid #111827; background: #fff; justify-self: end; }
+
+        .center-emblem { text-align: center; }
+        .center-emblem img { width: 64px; height: 64px; object-fit: contain; margin-bottom: 4px; }
+        .center-emblem h3 { font-size: 1.05rem; letter-spacing: 0.4px; }
+        .center-emblem p { font-size: 0.8rem; font-weight: 600; color: #374151; }
+
+        .ntc-lines { margin-top: 12px; font-size: 0.92rem; }
+        .ntc-row { display: grid; grid-template-columns: 280px 1fr; gap: 10px; padding: 4px 0; border-bottom: 1px dotted #9ca3af; }
+
+        .cut-line { border-top: 2px dashed #374151; margin: 16px 0; text-align: center; font-size: 0.78rem; font-weight: 700; padding-top: 4px; }
+        .pocket-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid #111827; }
+        .pocket-col { padding: 10px; font-size: 0.78rem; }
+        .pocket-col:first-child { border-right: 1.5px solid #111827; }
+
+        table.marks-tbl { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.84rem; text-align: center; }
+        table.marks-tbl th, table.marks-tbl td { border: 1px solid #1f2937; padding: 6px 5px; }
+        table.marks-tbl th { background: #f3f4f6; }
+
+        .foot-sig { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16px; font-size: 0.84rem; }
+        .sig-box { border-top: 1.2px solid #111827; padding-top: 4px; min-width: 170px; text-align: center; font-weight: 600; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #output-area, #output-area * { visibility: visible; }
+            #output-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="hdr">
+        <div class="brand">
+            <img src="logo.png" alt="Institute Logo" onerror="this.style.visibility='hidden'">
+            <div>
+                <h1 id="hdr-inst">ITI Training & Verification Portal</h1>
+                <p id="hdr-addr">Address loading...</p>
+            </div>
+        </div>
+        <nav>
+            <button class="active" onclick="openTab('verify-tab', this)">Private Card Access</button>
+            <button onclick="openTab('trades-tab', this)">4 ITI Trades</button>
+        </nav>
+    </div>
+</header>
+
+<div class="wrap">
+    <!-- Private Verification Tab -->
+    <div id="verify-tab" class="section active">
+        <div class="card">
+            <h2>Private Marks Card & NTC Access</h2>
+            <p style="font-size:0.88rem; color:#475569; margin-bottom:10px;">
+                শুধুমাত্র QR স্ক্যান বা অনুমোদিত Roll + Access Key দিয়েই নিজের Marks Card দেখা যাবে।
+            </p>
+            <div class="grid-4">
+                <div class="fg"><label>Roll / Certificate No</label><input id="in-roll" placeholder="e.g. 00245865323536"></div>
+                <div class="fg"><label>Access Key (QR Token)</label><input id="in-key" placeholder="e.g. KEY7781"></div>
+                <div class="fg"><label>Student Password</label><input type="password" id="in-pass" placeholder="e.g. 1234"></div>
+                <div class="fg" style="display:flex; align-items:flex-end;">
+                    <button class="btn" style="width:100%;" onclick="verifyNow()">Open My Card</button>
+                </div>
+            </div>
+            <div id="v-msg" class="msg"></div>
+        </div>
+
+        <div id="output-area">
+            <div class="toolbar no-print">
+                <button class="btn" onclick="viewSheet('ntc')">NTC Certificate</button>
+                <button class="btn btn-warn" onclick="viewSheet('marks')">Consolidated Marks Card</button>
+                <button class="btn btn-ok" onclick="window.print()">Print / Save PDF</button>
+            </div>
+
+            <!-- NTC Certificate -->
+            <div id="ntc-page" class="doc-page">
+                <div class="top-meta">
+                    <span>Reg. No. <span id="ntc-reg"></span></span>
+                    <span>Certificate No. <span id="ntc-certno"></span></span>
+                </div>
+                <div class="doc-head">
+                    <img id="ntc-photo" class="photo-box" alt="Photo">
+                    <div class="center-emblem">
+                        <img src="logo.png" alt="Logo" onerror="this.style.visibility='hidden'">
+                        <h3 id="ntc-inst"></h3>
+                        <p id="ntc-addr"></p>
+                        <p>NATIONAL TRADE CERTIFICATE (NTC)</p>
+                    </div>
+                    <canvas id="qr-ntc" class="qr-canvas" width="92" height="92"></canvas>
+                </div>
+
+                <div class="ntc-lines">
+                    <div class="ntc-row"><span>This is to certify that Shri/Smt.</span><strong id="ntc-name"></strong></div>
+                    <div class="ntc-row"><span>Son/Daughter of Shri</span><strong id="ntc-father"></strong></div>
+                    <div class="ntc-row"><span>Mother's Name Smt.</span><strong id="ntc-mother"></strong></div>
+                    <div class="ntc-row"><span>Date of Birth</span><strong id="ntc-dob"></strong></div>
+                    <div class="ntc-row"><span>Name of the Institute</span><strong id="ntc-inst2"></strong></div>
+                    <div class="ntc-row"><span>Address / District / State</span><strong id="ntc-addr2"></strong></div>
+                    <div class="ntc-row"><span>Name of the Trade</span><strong id="ntc-trade"></strong></div>
+                    <div class="ntc-row"><span>Session / Duration</span><strong id="ntc-session"></strong></div>
+                </div>
+
+                <div class="cut-line">--------- FRONT --------- Cut from this line and use as pocket NTC --------- BACK ---------</div>
+                <div class="pocket-grid">
+                    <div class="pocket-col">
+                        <strong>Reg:</strong> <span id="p-reg"></span> | <strong>Cert:</strong> <span id="p-cert"></span><br>
+                        <strong>Name:</strong> <span id="p-name"></span><br>
+                        <strong>Father:</strong> <span id="p-father"></span><br>
+                        <strong>DOB:</strong> <span id="p-dob"></span><br>
+                        <strong>Trade:</strong> <span id="p-trade"></span>
+                    </div>
+                    <div class="pocket-col">
+                        <strong>Institute:</strong> <span id="p-inst"></span><br>
+                        <strong>Location:</strong> <span id="p-addr"></span><br>
+                        <strong>Session:</strong> <span id="p-sess"></span><br>
+                        <strong>Result:</strong> <span id="p-res"></span>
+                    </div>
+                </div>
+
+                <div class="foot-sig">
+                    <div><strong>Issue Date:</strong> <span id="ntc-date"></span></div>
+                    <div class="sig-box">Controller of Examination</div>
+                </div>
+            </div>
+
+            <!-- Consolidated Marks Card -->
+            <div id="marks-page" class="doc-page" style="display:none;">
+                <div class="top-meta">
+                    <span>Reg No.: <span id="mk-reg"></span></span>
+                    <span>Roll No.: <span id="mk-roll"></span></span>
+                </div>
+                <div class="doc-head">
+                    <img id="mk-photo" class="photo-box" alt="Photo">
+                    <div class="center-emblem">
+                        <img src="logo.png" alt="Logo" onerror="this.style.visibility='hidden'">
+                        <h3 id="mk-inst"></h3>
+                        <p>CONSOLIDATED STATEMENT OF MARKS (CTS ANNUAL SYSTEM)</p>
+                        <p id="mk-session"></p>
+                    </div>
+                    <canvas id="qr-mk" class="qr-canvas" width="92" height="92"></canvas>
+                </div>
+
+                <div class="ntc-lines">
+                    <div class="ntc-row"><span>Name / DOB</span><span><strong id="mk-name"></strong> | <span id="mk-dob"></span></span></div>
+                    <div class="ntc-row"><span>Father / Mother</span><span><strong id="mk-father"></strong> / <strong id="mk-mother"></strong></span></div>
+                    <div class="ntc-row"><span>Trade Name</span><strong id="mk-trade"></strong></div>
+                    <div class="ntc-row"><span>Institute & Address</span><strong id="mk-addr"></strong></div>
+                </div>
+
+                <table class="marks-tbl">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Year</th>
+                            <th colspan="2">Trade Theory</th>
+                            <th colspan="2">Employability Skills</th>
+                            <th colspan="2">Trade Practical</th>
+                            <th colspan="2">Formative Assessment</th>
+                            <th colspan="2">Total</th>
+                        </tr>
+                        <tr>
+                            <th>Max</th><th>Sec</th><th>Max</th><th>Sec</th><th>Max</th><th>Sec</th><th>Max</th><th>Sec</th><th>Max</th><th>Sec</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mk-body"></tbody>
+                </table>
+
+                <div class="foot-sig">
+                    <div>
+                        <strong>RESULT:</strong> <span id="mk-result"></span><br>
+                        <strong>RESULT DATE:</strong> <span id="mk-date"></span>
+                    </div>
+                    <div class="sig-box">Controller of Examination</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 ITI Trades -->
+    <div id="trades-tab" class="section">
+        <div class="card">
+            <h2>Core ITI Trades</h2>
+            <table class="marks-tbl">
+                <thead><tr><th>Trade</th><th>Duration</th><th>Eligibility</th></tr></thead>
+                <tbody>
+                    <tr><td>ITI Fitter</td><td>2 Years</td><td>10th Pass</td></tr>
+                    <tr><td>Welder</td><td>1 Year</td><td>8th / 10th Pass</td></tr>
+                    <tr><td>Electrician</td><td>2 Years</td><td>10th Pass</td></tr>
+                    <tr><td>Mechanical</td><td>2 Years</td><td>10th Pass</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden Admin Modal (Ctrl + Shift + A) -->
+<div id="admin-modal">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="margin:0; border:none;">Hidden Admin Panel</h2>
+            <button class="btn btn-del" onclick="closeAdmin()">Close</button>
+        </div>
+
+        <div id="adm-login" class="card">
+            <div class="grid-2" style="max-width:520px;">
+                <div class="fg"><label>Admin User ID</label><input id="adm-user" placeholder="ahmed_admin"></div>
+                <div class="fg"><label>Admin Password</label><input type="password" id="adm-pass" placeholder="Enter password"></div>
+            </div>
+            <button class="btn" onclick="admLogin()">Unlock Admin</button>
+            <div id="adm-msg" class="msg"></div>
+        </div>
+
+        <div id="adm-panel" style="display:none;">
+            <div class="card">
+                <h2>Edit College Name & Location</h2>
+                <div class="grid-2">
+                    <div class="fg"><label>College Name</label><input id="cfg-inst"></div>
+                    <div class="fg"><label>College Location / Address</label><input id="cfg-addr"></div>
+                </div>
+                <button class="btn btn-ok" onclick="saveCfg()">Save College Details</button>
+            </div>
+
+            <div class="card">
+                <h2>Add / Update Student Record</h2>
+                <form onsubmit="saveStudent(event)">
+                    <div class="grid-4">
+                        <div class="fg"><label>Roll / Cert No *</label><input id="s-roll" required></div>
+                        <div class="fg"><label>Reg. No *</label><input id="s-reg" required></div>
+                        <div class="fg"><label>Access Key *</label><input id="s-key" value="KEY7781" required></div>
+                        <div class="fg"><label>Student Password *</label><input id="s-pass" required></div>
+                        <div class="fg">
+                            <label>Trade *</label>
+                            <select id="s-trade">
+                                <option>ITI Fitter</option>
+                                <option>Welder</option>
+                                <option>Electrician</option>
+                                <option>Mechanical</option>
+                            </select>
+                        </div>
+                        <div class="fg"><label>Student Name *</label><input id="s-name" required></div>
+                        <div class="fg"><label>Father's Name *</label><input id="s-father" required></div>
+                        <div class="fg"><label>Mother's Name *</label><input id="s-mother" required></div>
+                        <div class="fg"><label>DOB *</label><input type="date" id="s-dob" required></div>
+                        <div class="fg"><label>Session *</label><input id="s-sess" value="Jul-2025 (2 Year)" required></div>
+                        <div class="fg"><label>Result Date *</label><input type="date" id="s-date" required></div>
+                        <div class="fg"><label>Photo (JPG/PNG)</label><input type="file" id="s-photo" accept="image/*"></div>
+                    </div>
+
+                    <h2>Year 1 Marks</h2>
+                    <div class="grid-4">
+                        <div class="fg"><label>Theory (100)</label><input type="number" id="y1-th" value="77" max="100" required></div>
+                        <div class="fg"><label>Employability (50)</label><input type="number" id="y1-em" value="44" max="50" required></div>
+                        <div class="fg"><label>Practical (250)</label><input type="number" id="y1-pr" value="221" max="250" required></div>
+                        <div class="fg"><label>Formative (200)</label><input type="number" id="y1-fa" value="155" max="200" required></div>
+                    </div>
+
+                    <h2>Year 2 Marks</h2>
+                    <div class="grid-4">
+                        <div class="fg"><label>Theory (100)</label><input type="number" id="y2-th" value="79" max="100" required></div>
+                        <div class="fg"><label>Employability (50)</label><input type="number" id="y2-em" value="33" max="50" required></div>
+                        <div class="fg"><label>Practical (250)</label><input type="number" id="y2-pr" value="208" max="250" required></div>
+                        <div class="fg"><label>Formative (200)</label><input type="number" id="y2-fa" value="155" max="200" required></div>
+                    </div>
+                    <button class="btn btn-warn" type="submit">Save Student Record</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Saved Students & Private Links</h2>
+                <table class="marks-tbl">
+                    <thead><tr><th>Roll</th><th>Key</th><th>Name</th><th>Trade</th><th>Total</th><th>Action</th></tr></thead>
+                    <tbody id="adm-rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ADM_CRED = { user: "ahmed_admin", pass: "Kiet@2027" };
+    const DEF_CFG = {
+        inst: "Kolkata Institute of Engineering & Technician",
+        addr: "Tamaghata, Purbasthali, Purba Bardhaman, West Bengal 713512"
+    };
+    const DEF_STU = [{
+        roll: "00245865323536", reg: "R245865323536", key: "KEY7781", pass: "1234",
+        trade: "ITI Fitter", name: "JITENDRA", father: "RAJU", mother: "GANGA",
+        dob: "2007-04-20", sess: "Jul-2024 (2 Year)", date: "2027-01-01", photo: "",
+        y1: { th: 77, em: 44, pr: 221, fa: 155 },
+        y2: { th: 79, em: 33, pr: 208, fa: 155 }
+    }];
+
+    const getCfg = () => JSON.parse(localStorage.getItem("iti_cfg_v3")) || DEF_CFG;
+    const setCfg = (c) => { localStorage.setItem("iti_cfg_v3", JSON.stringify(c)); applyCfg(); };
+    const getStu = () => {
+        const d = localStorage.getItem("iti_stu_v3");
+        if (!d) { localStorage.setItem("iti_stu_v3", JSON.stringify(DEF_STU)); return DEF_STU; }
+        return JSON.parse(d);
+    };
+    const setStu = (list) => localStorage.setItem("iti_stu_v3", JSON.stringify(list));
+
+    // Ctrl + Shift + A shortcut
+    document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+            e.preventDefault();
+            document.getElementById("admin-modal").style.display = "block";
+        }
+    });
+    function closeAdmin() { document.getElementById("admin-modal").style.display = "none"; }
+
+    function applyCfg() {
+        const c = getCfg();
+        ["hdr-inst","ntc-inst","ntc-inst2","mk-inst","p-inst"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = c.inst; });
+        ["hdr-addr","ntc-addr","ntc-addr2","mk-addr","p-addr"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = c.addr; });
+        if (document.getElementById("cfg-inst")) {
+            document.getElementById("cfg-inst").value = c.inst;
+            document.getElementById("cfg-addr").value = c.addr;
+        }
+    }
+    function saveCfg() {
+        setCfg({ inst: document.getElementById("cfg-inst").value.trim() || DEF_CFG.inst, addr: document.getElementById("cfg-addr").value.trim() || DEF_CFG.addr });
+        alert("College details updated!");
+    }
+
+    function openTab(id, btn) {
+        document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+    }
+    function viewSheet(mode) {
+        document.getElementById("ntc-page").style.display = mode === "ntc" ? "block" : "none";
+        document.getElementById("marks-page").style.display = mode === "marks" ? "block" : "none";
+    }
+
+    function drawQR(id, txt) {
+        const cv = document.getElementById(id), ctx = cv.getContext("2d"), n = 21, cell = Math.floor(cv.width / n);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle = "#111827";
+        let h = 2166136261;
+        for (let i=0;i<txt.length;i++){ h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+        const finder = (ox,oy) => {
+            for(let y=0;y<7;y++) for(let x=0;x<7;x++)
+                if(x===0||x===6||y===0||y===6||(x>=2&&x<=4&&y>=2&&y<=4)) ctx.fillRect((ox+x)*cell,(oy+y)*cell,cell,cell);
+        };
+        finder(0,0); finder(n-7,0); finder(0,n-7);
+        for(let y=0;y<n;y++) for(let x=0;x<n;x++){
+            if((x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9)) continue;
+            if(((h>>>((x+y*5)%24))^(x*13+y*7))&1) ctx.fillRect(x*cell,y*cell,cell,cell);
+        }
+    }
+
+    function renderRecord(s) {
+        applyCfg();
+        const y1t = s.y1.th + s.y1.em + s.y1.pr + s.y1.fa;
+        const y2t = s.y2.th + s.y2.em + s.y2.pr + s.y2.fa;
+        const grand = y1t + y2t;
+        const pct = ((grand / 1200) * 100).toFixed(2);
+        const res = PASS (${pct}%);
+        const photo = s.photo || "logo.png";
+
+        document.getElementById("ntc-reg").textContent = s.reg;
+        document.getElementById("ntc-certno").textContent = s.roll;
+        document.getElementById("ntc-photo").src = photo;
+        document.getElementById("ntc-name").textContent = s.name;
+        document.getElementById("ntc-father").textContent = s.father;
+        document.getElementById("ntc-mother").textContent = s.mother;
+        document.getElementById("ntc-dob").textContent = s.dob;
+        document.getElementById("ntc-trade").textContent = s.trade;
+        document.getElementById("ntc-session").textContent = s.sess;
+        document.getElementById("ntc-date").textContent = s.date;
+
+        document.getElementById("p-reg").textContent = s.reg;
+        document.getElementById("p-cert").textContent = s.roll;
+        document.getElementById("p-name").textContent = s.name;
+        document.getElementById("p-father").textContent = s.father;
+        document.getElementById("p-dob").textContent = s.dob;
+        document.getElementById("p-trade").textContent = s.trade;
+        document.getElementById("p-sess").textContent = s.sess;
+        document.getElementById("p-res").textContent = res;
+
+        document.getElementById("mk-reg").textContent = s.reg;
+        document.getElementById("mk-roll").textContent = s.roll;
+        document.getElementById("mk-photo").src = photo;
+        document.getElementById("mk-session").textContent = s.sess;
+        document.getElementById("mk-name").textContent = s.name;
+        document.getElementById("mk-dob").textContent = s.dob;
+        document.getElementById("mk-father").textContent = s.father;
+        document.getElementById("mk-mother").textContent = s.mother;
+        document.getElementById("mk-trade").textContent = s.trade;
+        document.getElementById("mk-result").textContent = res;
+        document.getElementById("mk-date").textContent = s.date;
+
+        const thTot = s.y1.th + s.y2.th, emTot = s.y1.em + s.y2.em, prTot = s.y1.pr + s.y2.pr, faTot = s.y1.fa + s.y2.fa;
+        document.getElementById("mk-body").innerHTML = `
+            <tr><td>Year-1</td><td>100</td><td>${s.y1.th}</td><td>50</td><td>${s.y1.em}</td><td>250</td><td>${s.y1.pr}</td><td>200</td><td>${s.y1.fa}</td><td>600</td><td>${y1t}</td></tr>
+            <tr><td>Year-2</td><td>100</td><td>${s.y2.th}</td><td>50</td><td>${s.y2.em}</td><td>250</td><td>${s.y2.pr}</td><td>200</td><td>${s.y2.fa}</td><td>600</td><td>${y2t}</td></tr>
+            <tr><th>Total</th><th>200</th><th>${thTot}</th><th>100</th><th>${emTot}</th><th>500</th><th>${prTot}</th><th>400</th><th>${faTot}</th><th>1200</th><th>${grand}</th></tr>
+        `;
+
+        const privateUrl = ${location.origin}${location.pathname}?roll=${encodeURIComponent(s.roll)}&key=${encodeURIComponent(s.key)};
+        drawQR("qr-ntc", privateUrl);
+        drawQR("qr-mk", privateUrl);
+        document.getElementById("output-area").style.display = "block";
+        viewSheet("ntc");
+    }
+
+    function verifyNow() {
+        const roll = document.getElementById("in-roll").value.trim();
+        const key = document.getElementById("in-key").value.trim();
+        const pass = document.getElementById("in-pass").value.trim();
+        const msg = document.getElementById("v-msg");
+        const s = getStu().find(x => x.roll === roll && x.key === key && x.pass === pass);
+        if (!s) {
+            msg.className = "msg err";
+            msg.textContent = "Access denied. Roll, Key, or Password mismatch.";
+            document.getElementById("output-area").style.display = "none";
+            return;
+        }
+        msg.className = "msg ok";
+        msg.textContent = "Authorized access granted.";
+        renderRecord(s);
+    }
+
+    function admLogin() {
+        const u = document.getElementById("adm-user").value.trim();
+        const p = document.getElementById("adm-pass").value.trim();
+        const m = document.getElementById("adm-msg");
+        if (u === ADM_CRED.user && p === ADM_CRED.pass) {
+            document.getElementById("adm-login").style.display = "none";
+            document.getElementById("adm-panel").style.display = "block";
+            applyCfg(); renderAdm();
+        } else { m.className = "msg err"; m.textContent = "Wrong Admin User ID or Password."; }
+    }
+
+    function saveStudent(e) {
+        e.preventDefault();
+        const file = document.getElementById("s-photo").files[0];
+        const commit = (photo) => {
+            const list = getStu();
+            const roll = document.getElementById("s-roll").value.trim();
+            const idx = list.findIndex(x => x.roll === roll);
+            const rec = {
+                roll, reg: document.getElementById("s-reg").value.trim(), key: document.getElementById("s-key").value.trim(),
+                pass: document.getElementById("s-pass").value.trim(), trade: document.getElementById("s-trade").value,
+                name: document.getElementById("s-name").value.trim(), father: document.getElementById("s-father").value.trim(),
+                mother: document.getElementById("s-mother").value.trim(), dob: document.getElementById("s-dob").value,
+                sess: document.getElementById("s-sess").value.trim(), date: document.getElementById("s-date").value,
+                photo: photo || (idx >= 0 ? list[idx].photo : ""),
+                y1: { th: +document.getElementById("y1-th").value, em: +document.getElementById("y1-em").value, pr: +document.getElementById("y1-pr").value, fa: +document.getElementById("y1-fa").value },
+                y2: { th: +document.getElementById("y2-th").value, em: +document.getElementById("y2-em").value, pr: +document.getElementById("y2-pr").value, fa: +document.getElementById("y2-fa").value }
+            };
+            if (idx >= 0) list[idx] = rec; else list.push(rec);
+            setStu(list); renderAdm(); e.target.reset(); alert("Saved!");
+        };
+        if (file) { const r = new FileReader(); r.onload = () => commit(r.result); r.readAsDataURL(file); } else commit("");
+    }
+
+    function renderAdm() {
+        document.getElementById("adm-rows").innerHTML = getStu().map((s,i) => {
+            const tot = s.y1.th+s.y1.em+s.y1.pr+s.y1.fa+s.y2.th+s.y2.em+s.y2.pr+s.y2.fa;
+            return <tr><td>${s.roll}</td><td>${s.key}</td><td>${s.name}</td><td>${s.trade}</td><td>${tot}</td><td><button class="btn btn-del" onclick="delStu(${i})">Delete</button></td></tr>;
+        }).join("");
+    }
+    function delStu(i) { const l = getStu(); l.splice(i,1); setStu(l); renderAdm(); }
+
+    // QR/URL auto-load if both roll & key match
+    (function init() {
+        applyCfg();
+        const params = new URLSearchParams(location.search);
+        const r = params.get("roll"), k = params.get("key");
+        if (r && k) {
+            const found = getStu().find(x => x.roll === r && x.key === k);
+            if (found) {
+                document.getElementById("in-roll").value = r;
+                document.getElementById("in-key").value = k;
+                renderRecord(found);
+            }
+        }
+    })();
+</script>
+</body>
+</html>
