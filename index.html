@@ -3,54 +3,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dual Scanner Trainee Portal</title>
+    <title>Trainee Verification, Dual Scanner & PDF Overlay Studio</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         :root {
             --brand: #0f4c81;
+            --secondary: #1d2731;
             --accent: #ea580c;
-            --bg: #f3f4f6;
+            --gold: #b48a04;
+            --success: #15803d;
+            --bg: #eef2f6;
             --card: #ffffff;
-            --text: #111827;
-            --muted: #4b5563;
-            --line: #e5e7eb;
+            --ink: #0f172a;
+            --muted: #475569;
+            --line: #cbd5e1;
         }
         * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; }
-        body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+        body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 104px; }
 
-        .topbar {
-            background: var(--card); border-bottom: 3px solid var(--accent);
-            padding: 14px 18px; display: flex; align-items: center; justify-content: center; gap: 12px;
+        header {
+            background: linear-gradient(135deg, var(--brand), var(--secondary));
+            color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 4px solid var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.14);
         }
-        .topbar img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
-        .topbar-title { font-weight: 700; font-size: 1.05rem; color: var(--brand); }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand img { width: 48px; height: 48px; border-radius: 50%; object-fit: contain; background: #fff; border: 2px solid var(--accent); }
+        .brand h1 { font-size: 1.15rem; }
+        .brand p { font-size: 0.8rem; color: #cbd5e1; }
 
-        .wrap { max-width: 540px; width: 94%; margin: 22px auto; }
+        .wrap { max-width: 780px; width: 95%; margin: 20px auto; }
 
-        /* Shared Scanner Visual Style (Mid & Surface both use this family) */
+        .btn {
+            background: var(--brand); color: #fff; border: none; padding: 9px 14px;
+            border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem; text-decoration: none;
+        }
+        .btn:hover { opacity: 0.94; }
+        .btn-accent { background: var(--accent); }
+        .btn-gold { background: var(--gold); }
+        .btn-danger { background: #dc2626; }
+        .btn-teal { background: #0f766e; }
+
+        /* Scanner Shells (Mid & Surface) */
         .scanner-shell {
             background: #0b1320; color: #f8fafc; border-radius: 16px;
-            padding: 18px; box-shadow: 0 12px 28px rgba(0,0,0,0.16);
+            padding: 18px; box-shadow: 0 12px 28px rgba(0,0,0,0.18); margin-bottom: 16px;
         }
         .scanner-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .scanner-top h2, .scanner-top h4 { font-weight: 700; }
         .badge {
             background: rgba(234,88,12,0.22); color: #fdba74;
             padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
         }
         .scan-box {
             position: relative; width: 100%; border-radius: 12px; overflow: hidden;
-            background: #020617; border: 1px solid #334155;
-            display: flex; align-items: center; justify-content: center;
+            background: #020617; border: 1px solid #334155; display: flex; align-items: center; justify-content: center;
         }
-        .mid-box { height: 220px; }
-        .surface-box { height: 132px; }
+        .mid-box { height: 210px; }
+        .surface-box { height: 128px; }
         .scan-box video { width: 100%; height: 100%; object-fit: cover; display: none; }
         .reticle {
-            width: 140px; height: 140px; border: 2px solid #38bdf8; border-radius: 12px;
+            width: 136px; height: 136px; border: 2px solid #38bdf8; border-radius: 12px;
             position: relative; box-shadow: 0 0 0 999px rgba(2,6,23,0.45);
         }
-        .surface-box .reticle { width: 96px; height: 96px; }
+        .surface-box .reticle { width: 92px; height: 92px; }
         .beam {
             position: absolute; left: 6px; right: 6px; height: 3px;
             background: linear-gradient(90deg, transparent, #f97316, transparent);
@@ -58,98 +73,191 @@
         }
         @keyframes beamMove { 0%,100% { top: 8px; } 50% { top: calc(100% - 11px); } }
 
-        .scanner-msg { font-size: 0.85rem; color: #cbd5e1; margin-top: 10px; text-align: center; }
-        .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+        .scanner-msg { font-size: 0.86rem; color: #cbd5e1; margin-top: 10px; text-align: center; }
+        .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
         .row input {
-            flex: 1; min-width: 180px; padding: 10px 12px; border: 1.5px solid #334155;
+            flex: 1; min-width: 170px; padding: 10px 12px; border: 1.5px solid #334155;
             background: #0f172a; color: #fff; border-radius: 8px; font-size: 0.94rem;
         }
-        .btn {
-            background: var(--brand); color: #fff; border: none; padding: 10px 14px;
-            border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
-        }
-        .btn-accent { background: var(--accent); }
-        .btn-danger { background: #dc2626; }
 
-        /* Surface Card */
-        .surface-card {
-            display: none; background: var(--card); border-radius: 16px;
-            padding: 22px; box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+        .verify-loader {
+            display: none; background: var(--card); border-radius: 14px; padding: 32px 20px;
+            text-align: center; margin-bottom: 16px; box-shadow: 0 10px 24px rgba(0,0,0,0.06);
         }
-        .surface-scanner-wrap { margin-bottom: 18px; }
-        .surface-card h3 { font-size: 1.32rem; margin-bottom: 16px; }
-        .avatar-wrap { display: flex; justify-content: center; margin-bottom: 20px; }
+        .spinner {
+            width: 46px; height: 46px; border: 5px solid #e2e8f0; border-top-color: var(--brand);
+            border-radius: 50%; animation: spin 0.85s linear infinite; margin: 0 auto 12px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .verified-banner {
+            display: none; background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+            border: 1.5px solid #34d399; border-radius: 12px; padding: 14px 18px;
+            margin-bottom: 14px; align-items: center; gap: 14px; flex-wrap: wrap;
+        }
+        .verified-banner img { width: 68px; height: 80px; object-fit: cover; border-radius: 8px; border: 2px solid var(--success); }
+
+        .tabs { display: none; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; justify-content: center; }
+
+        .panel-card {
+            display: none; background: var(--card); border-radius: 16px;
+            padding: 22px; box-shadow: 0 12px 28px rgba(0,0,0,0.08); margin-bottom: 18px;
+        }
+        .avatar-wrap { display: flex; justify-content: center; margin: 14px 0 20px; }
         .avatar-wrap img {
             width: 124px; height: 124px; border-radius: 50%; object-fit: cover;
             border: 4px solid var(--accent); background: #e5e7eb;
         }
-        .field { padding: 10px 0; border-bottom: 1px solid var(--line); }
+        .field { padding: 9px 0; border-bottom: 1px solid #e5e7eb; }
         .field:last-of-type { border-bottom: none; }
-        .field-label { font-size: 0.84rem; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
-        .field-value { font-size: 0.97rem; font-weight: 500; word-break: break-word; }
+        .field-label { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+        .field-value { font-size: 0.96rem; font-weight: 500; word-break: break-word; }
 
-        .qr-area {
-            margin-top: 18px; padding-top: 14px; border-top: 1px dashed #cbd5e1;
-            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        /* PDF Stage & Draggable Overlays */
+        .pdf-stage {
+            position: relative; width: 100%; background: #1e293b; border-radius: 10px;
+            overflow: hidden; min-height: 300px; display: flex; align-items: center; justify-content: center;
         }
-        .actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+        .pdf-stage canvas { width: 100%; height: auto; display: block; background: #fff; }
+        .ov {
+            position: absolute; transform: translate(-50%, -50%);
+            z-index: 6; touch-action: none; user-select: none;
+        }
+        .ov-text {
+            background: #ffffff; color: #0f172a; padding: 2px 8px; font-weight: 700;
+            font-size: 0.86rem; border-radius: 3px; border: 1px dashed rgba(15,76,129,0.5);
+            box-shadow: 0 0 0 3px #ffffff; white-space: nowrap;
+        }
+        .ov-photo {
+            width: 86px; height: 98px; object-fit: cover; border: 2px solid var(--brand);
+            background: #fff; box-shadow: 0 0 0 4px #ffffff;
+        }
+        .ov-qr {
+            background: #fff; padding: 5px; border: 2px solid #38bdf8;
+            border-radius: 8px; box-shadow: 0 0 0 4px #ffffff; text-align: center;
+        }
+        .ov-qr small { display: block; font-size: 0.65rem; font-weight: 700; color: var(--brand); margin-top: 2px; }
 
-        /* Admin Modals */
+        /* Document Pages (Marksheet & Certificate) */
+        .doc-page {
+            border: 8px double var(--brand); padding: 26px; background: #fff; position: relative;
+        }
+        .doc-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            border-bottom: 2px solid var(--brand); padding-bottom: 12px; margin-bottom: 16px; text-align: center;
+        }
+        .doc-header img.doc-logo { width: 68px; height: 68px; object-fit: contain; }
+        .doc-header img.doc-photo { width: 74px; height: 88px; object-fit: cover; border: 2px solid var(--brand); }
+        .info-table, .marks-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.9rem; }
+        .info-table td, .marks-table th, .marks-table td { border: 1px solid #64748b; padding: 8px; }
+        .info-label { background: #f1f5f9; font-weight: 700; width: 22%; }
+        .marks-table th { background: var(--brand); color: #fff; text-align: center; }
+        .marks-table td { text-align: center; }
+        .marks-table td.left { text-align: left; }
+        .doc-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px; }
+        .sign-line { width: 170px; border-top: 2px solid #0f172a; margin-bottom: 4px; }
+
+        .qr-footer {
+            margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line);
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        }
+
+        /* Floating Scan Remote */
+        .remote-bar {
+            position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+            width: min(740px, 95%); background: #0b1320; color: #fff; border: 1px solid #334155;
+            border-radius: 16px; padding: 10px 12px; display: flex; gap: 8px; flex-wrap: wrap;
+            align-items: center; justify-content: space-between; z-index: 900; box-shadow: 0 16px 36px rgba(0,0,0,0.35);
+        }
+        .remote-bar input {
+            width: 140px; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569;
+            background: #1e293b; color: #fff; font-size: 0.88rem;
+        }
+
+        /* Modals */
         .modal {
-            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
-            align-items: center; justify-content: center; padding: 14px; z-index: 999;
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            align-items: center; justify-content: center; padding: 14px; z-index: 1000;
         }
         .modal-box {
-            background: #fff; width: 100%; max-width: 640px; border-radius: 14px;
-            padding: 20px; max-height: 90vh; overflow-y: auto;
+            background: #fff; width: 100%; max-width: 740px; border-radius: 14px;
+            padding: 22px; max-height: 92vh; overflow-y: auto;
         }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-        .fg label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
-        .fg input { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; }
-        .records-list { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+        .fg label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+        .fg input, .fg select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; }
         .rec-item {
             display: flex; justify-content: space-between; align-items: center; gap: 8px;
-            padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; flex-wrap: wrap;
+            padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 8px; flex-wrap: wrap;
         }
 
         @media print {
-            .topbar, #midScanner, .surface-scanner-wrap, .actions, .modal { display: none !important; }
-            body { background: #fff; }
-            .surface-card { box-shadow: none; padding: 0; display: block !important; }
+            header, #midSection, .surface-scanner-wrap, .verify-loader, .verified-banner, .tabs, .remote-bar, .modal { display: none !important; }
+            body { background: #fff; padding: 0; }
+            .panel-card { box-shadow: none; padding: 0; }
+            .ov-text { border: none; box-shadow: none; background: transparent; }
         }
     </style>
 </head>
 <body>
-    <div class="topbar">
-        <img src="logo.png" onerror="this.style.display='none'" alt="Logo">
-        <div class="topbar-title" id="topCenterName">Trainee Verification Portal</div>
-    </div>
+    <header>
+        <div class="brand">
+            <img src="logo.png" onerror="this.style.display='none'" alt="Logo">
+            <div>
+                <h1 id="headerTitle">Trainee Verification Portal</h1>
+                <p>Dual Scanner, PDF Overlay Studio, Marksheet & Certificate</p>
+            </div>
+        </div>
+    </header>
 
     <div class="wrap">
-        <!-- Scanner 1: Middle Gate Scanner -->
-        <section class="scanner-shell" id="midScanner">
+        <!-- Middle Scanner Gate -->
+        <section class="scanner-shell" id="midSection">
             <div class="scanner-top">
-                <h2>Middle Scanner</h2>
+                <h2>Middle Scanner Gate</h2>
                 <span class="badge" id="midBadge">MID READY</span>
             </div>
             <div class="scan-box mid-box">
                 <video id="midVideo" playsinline muted></video>
                 <div class="reticle"><div class="beam"></div></div>
             </div>
-            <div class="scanner-msg" id="midStatus">Scan QR or enter Roll No to open the surface card.</div>
+            <div class="scanner-msg" id="midStatus">Scan a QR code or enter Roll No (Demo: DEMO-2026-01).</div>
             <div class="row">
-                <input id="midRollInput" placeholder="Enter Roll No">
-                <button class="btn btn-accent" onclick="midController.verify()">Verify</button>
-            </div>
-            <div class="row">
+                <input id="midRollInput" value="DEMO-2026-01" placeholder="Enter Roll No">
+                <button class="btn btn-accent" onclick="midController.verify()">Scan & Verify</button>
                 <button class="btn" type="button" onclick="midController.startCam()">Open Mid Cam</button>
                 <button class="btn btn-danger" type="button" onclick="midController.stopCam()">Stop</button>
             </div>
             <p id="midErr" style="color:#fca5a5; font-size:0.85rem; margin-top:8px; display:none;"></p>
         </section>
 
-        <!-- Scanner 2 + Trainee Surface Card -->
-        <section class="surface-card" id="surfaceCard">
+        <!-- Verification Loader -->
+        <div class="verify-loader" id="verifyLoader">
+            <div class="spinner"></div>
+            <h3 style="color:var(--brand);">Verifying Trainee Record...</h3>
+            <p style="color:var(--muted); font-size:0.88rem; margin-top:4px;">Loading profile, PDF overlays, marksheet & certificate</p>
+        </div>
+
+        <!-- Verified Banner -->
+        <div class="verified-banner" id="verifiedBanner">
+            <img id="bannerPhoto" src="" alt="Candidate">
+            <div>
+                <strong style="color:var(--success);">VERIFIED RECORD</strong>
+                <div id="bannerMeta" style="font-size:0.9rem; margin-top:2px;"></div>
+            </div>
+        </div>
+
+        <!-- View Switcher Tabs -->
+        <div class="tabs" id="viewTabs">
+            <button class="btn" onclick="switchView('card')">Trainee Details Card</button>
+            <button class="btn btn-accent" onclick="switchView('pdf')">PDF Overlay Studio</button>
+            <button class="btn" onclick="switchView('marksheet')">Marksheet</button>
+            <button class="btn btn-gold" onclick="switchView('certificate')">Certificate</button>
+            <button class="btn btn-teal" onclick="window.print()">Print / Save PDF</button>
+        </div>
+
+        <!-- View 1: Vertical Trainee Details Card + Surface Scanner -->
+        <section class="panel-card" id="cardView">
             <div class="scanner-shell surface-scanner-wrap" id="surfaceScanner">
                 <div class="scanner-top">
                     <h4>Surface Scanner</h4>
@@ -159,25 +267,24 @@
                     <video id="surfaceVideo" playsinline muted></video>
                     <div class="reticle"><div class="beam"></div></div>
                 </div>
-                <div class="scanner-msg" id="surfaceStatus">Re-scan another Roll No directly on the card surface.</div>
+                <div class="scanner-msg" id="surfaceStatus">Switch Roll No directly from the card surface.</div>
                 <div class="row">
                     <input id="surfaceRollInput" placeholder="Switch Roll No">
-                    <button class="btn btn-accent" onclick="surfaceController.verify()">Scan Switch</button>
+                    <button class="btn btn-accent" onclick="surfaceController.verify()">Switch</button>
                     <button class="btn" type="button" onclick="surfaceController.startCam()">Surface Cam</button>
                 </div>
             </div>
 
             <h3>Trainee Details</h3>
-            <div class="avatar-wrap">
-                <img id="vPhoto" src="" alt="Trainee Photo">
-            </div>
-
+            <div class="avatar-wrap"><img id="vPhoto" src="" alt="Trainee Photo"></div>
             <div class="field"><div class="field-label">Roll No</div><div class="field-value" id="vRoll"></div></div>
             <div class="field"><div class="field-label">Name</div><div class="field-value" id="vName"></div></div>
             <div class="field"><div class="field-label">Father Name</div><div class="field-value" id="vFather"></div></div>
+            <div class="field"><div class="field-label">Mother Name</div><div class="field-value" id="vMother"></div></div>
             <div class="field"><div class="field-label">Trade Code</div><div class="field-value" id="vTradeCode"></div></div>
             <div class="field"><div class="field-label">Trade Name</div><div class="field-value" id="vTradeName"></div></div>
             <div class="field"><div class="field-label">Admission Year</div><div class="field-value" id="vAdmissionYear"></div></div>
+            <div class="field"><div class="field-label">Pass-Out Year</div><div class="field-value" id="vPassYear"></div></div>
             <div class="field"><div class="field-label">Date of Birth</div><div class="field-value" id="vDob"></div></div>
             <div class="field"><div class="field-label">Center / ITI Code</div><div class="field-value" id="vCenterCode"></div></div>
             <div class="field"><div class="field-label">Center / ITI Name</div><div class="field-value" id="vCenterName"></div></div>
@@ -189,28 +296,111 @@
             <div class="field"><div class="field-label">NSQF Level</div><div class="field-value" id="vNsqf"></div></div>
             <div class="field"><div class="field-label">Credits</div><div class="field-value" id="vCredits"></div></div>
             <div class="field"><div class="field-label">Certified</div><div class="field-value" id="vCertified"></div></div>
-            <div class="field"><div class="field-label">Certificate issue date</div><div class="field-value" id="vIssueDate"></div></div>
+            <div class="field"><div class="field-label">Certificate Issue Date</div><div class="field-value" id="vIssueDate"></div></div>
+            <div class="field"><div class="field-label">Marks / Result</div><div class="field-value" id="vMarksSummary"></div></div>
 
-            <div class="qr-area">
-                <div>
-                    <div style="font-size:0.8rem; font-weight:700; color:var(--muted);">Verification QR</div>
-                    <div id="qrText" style="font-size:0.78rem; color:var(--muted);"></div>
-                </div>
-                <div id="qrBox"></div>
-            </div>
-
-            <div class="actions">
-                <button class="btn" onclick="openMiddleScanner()">Back to Middle Scanner</button>
-                <button class="btn btn-accent" onclick="window.print()">Print / Save PDF</button>
+            <div class="qr-footer">
+                <div><small style="color:var(--muted); font-weight:700;">Verification QR</small><div id="qrCardLabel"></div></div>
+                <div id="qrCardBox"></div>
             </div>
         </section>
+
+        <!-- View 2: PDF Overlay Studio (Drag Photo, QR Scanner, Name, Father, Mother, DOB, Years, Marks) -->
+        <section class="panel-card" id="pdfView">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                <h3>PDF Overlay Studio (Drag items directly on PDF)</h3>
+                <a class="btn btn-teal" id="downloadPdfBtn" download style="display:none;">Download Attached PDF</a>
+            </div>
+            <div class="pdf-stage" id="pdfStage">
+                <div id="pdfEmpty" style="color:#cbd5e1; padding:30px; text-align:center;">
+                    No PDF attached to this record yet. Press <b>Ctrl + Shift + A</b> (password: <b>admin123</b>) to upload a PDF.
+                </div>
+                <canvas id="pdfCanvas" style="display:none;"></canvas>
+
+                <div class="ov ov-text" id="ovName" style="display:none; left:34%; top:22%;"></div>
+                <div class="ov ov-text" id="ovFather" style="display:none; left:34%; top:27%;"></div>
+                <div class="ov ov-text" id="ovMother" style="display:none; left:34%; top:32%;"></div>
+                <div class="ov ov-text" id="ovDob" style="display:none; left:34%; top:37%;"></div>
+                <div class="ov ov-text" id="ovYears" style="display:none; left:34%; top:42%;"></div>
+                <div class="ov ov-text" id="ovMarks" style="display:none; left:34%; top:49%;"></div>
+                <img class="ov ov-photo" id="ovPhoto" style="display:none; left:80%; top:25%;" alt="Photo">
+                <div class="ov ov-qr" id="ovQrScanner" style="display:none; left:84%; top:84%;">
+                    <div id="ovQrBox"></div>
+                    <small id="ovQrRoll"></small>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 3: Statement of Marks -->
+        <section class="panel-card" id="marksheetView">
+            <div class="doc-page">
+                <div class="doc-header">
+                    <img class="doc-logo" src="logo.png" onerror="this.style.visibility='hidden'" alt="Logo">
+                    <div>
+                        <h2 id="msCenter"></h2>
+                        <div id="msAddress" style="font-size:0.88rem; color:var(--muted);"></div>
+                        <div style="margin-top:6px; font-weight:700; color:var(--brand);">STATEMENT OF MARKS</div>
+                    </div>
+                    <img class="doc-photo" id="msPhoto" alt="Photo">
+                </div>
+                <table class="info-table">
+                    <tr><td class="info-label">Roll No</td><td id="msRoll"></td><td class="info-label">Trade</td><td id="msTrade"></td></tr>
+                    <tr><td class="info-label">Name</td><td id="msName"></td><td class="info-label">DOB</td><td id="msDob"></td></tr>
+                    <tr><td class="info-label">Father</td><td id="msFather"></td><td class="info-label">Mother</td><td id="msMother"></td></tr>
+                    <tr><td class="info-label">Session</td><td id="msSession"></td><td class="info-label">Status</td><td id="msStatus"></td></tr>
+                </table>
+                <table class="marks-table">
+                    <thead><tr><th>#</th><th class="left">Subject</th><th>Full</th><th>Pass</th><th>Obtained</th></tr></thead>
+                    <tbody id="msBody"></tbody>
+                    <tfoot>
+                        <tr><td colspan="2" style="text-align:right; font-weight:700;">Grand Total</td><td id="msFull"></td><td id="msPass"></td><td id="msGot"></td></tr>
+                        <tr><td colspan="5" style="font-weight:700;">Percentage: <span id="msPct"></span>% | Grade: <span id="msGrade"></span></td></tr>
+                    </tfoot>
+                </table>
+                <div class="doc-footer">
+                    <div id="msQrBox"></div>
+                    <div><div class="sign-line"></div><small style="font-weight:700;">Controller of Examinations</small></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 4: Trade Certificate -->
+        <section class="panel-card" id="certificateView">
+            <div class="doc-page" style="border-color:var(--gold);">
+                <div class="doc-header" style="border-bottom-color:var(--gold);">
+                    <img class="doc-logo" src="logo.png" onerror="this.style.visibility='hidden'" alt="Logo">
+                    <div>
+                        <h2 id="certCenter"></h2>
+                        <div id="certAddress" style="font-size:0.88rem; color:var(--muted);"></div>
+                        <div style="margin-top:6px; font-weight:700; color:var(--gold);">TRADE CERTIFICATE</div>
+                    </div>
+                    <img class="doc-photo" id="certPhoto" alt="Photo">
+                </div>
+                <p id="certStatement" style="text-align:center; line-height:2; font-size:1.08rem; margin:20px 0;"></p>
+                <div class="doc-footer">
+                    <div id="certQrBox"></div>
+                    <div><div class="sign-line"></div><small style="font-weight:700;">Principal / Authorized Signatory</small></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Floating Scan Remote -->
+    <div class="remote-bar">
+        <button class="btn" onclick="stepRecord(-1)">Prev</button>
+        <input id="remoteRoll" placeholder="Roll No">
+        <button class="btn btn-accent" onclick="loadRecord(document.getElementById('remoteRoll').value.trim())">Scan / Load</button>
+        <button class="btn" onclick="stepRecord(1)">Next</button>
+        <button class="btn" onclick="toggleLayer('ovQrScanner')">QR Layer</button>
+        <button class="btn" onclick="openMiddleGate()">Mid Gate</button>
+        <button class="btn btn-teal" onclick="window.print()">Print</button>
     </div>
 
     <!-- Admin Login (Ctrl + Shift + A) -->
     <div class="modal" id="loginModal">
         <div class="modal-box" style="max-width:360px;">
             <h3 style="margin-bottom:10px;">Admin Login</h3>
-            <input type="password" id="adminPass" placeholder="Password" style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:10px;">
+            <input type="password" id="adminPass" placeholder="Password (admin123)" style="width:100%; padding:9px; border:1px solid var(--line); border-radius:8px; margin-bottom:10px;">
             <div style="display:flex; gap:8px;">
                 <button class="btn" style="flex:1;" onclick="checkAdmin()">Unlock</button>
                 <button class="btn btn-danger" onclick="closeModals()">Cancel</button>
@@ -218,81 +408,169 @@
         </div>
     </div>
 
-    <!-- Admin Editor -->
+    <!-- Admin Panel -->
     <div class="modal" id="adminModal">
         <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <h3>Admin Panel — Add / Edit Trainee Details</h3>
+                <h3>Admin Panel — Add / Edit Trainee, Marks, PDF & Coordinates</h3>
                 <button class="btn btn-danger" onclick="closeModals()">Close</button>
             </div>
             <form onsubmit="saveRecord(event)">
                 <div class="grid">
-                    <div class="fg"><label>Roll No</label><input id="fRoll" required></div>
-                    <div class="fg"><label>Name</label><input id="fName" required></div>
-                    <div class="fg"><label>Father Name</label><input id="fFather" required></div>
-                    <div class="fg"><label>Trade Code</label><input id="fTradeCode"></div>
-                    <div class="fg"><label>Trade Name</label><input id="fTradeName"></div>
-                    <div class="fg"><label>Admission Year</label><input id="fAdmissionYear"></div>
-                    <div class="fg"><label>Date of Birth</label><input id="fDob"></div>
+                    <div class="fg"><label>Roll No *</label><input id="fRoll" required></div>
+                    <div class="fg"><label>Name *</label><input id="fName" required></div>
+                    <div class="fg"><label>Father Name *</label><input id="fFather" required></div>
+                    <div class="fg"><label>Mother Name *</label><input id="fMother" required></div>
+                    <div class="fg"><label>Date of Birth *</label><input id="fDob" required></div>
+                    <div class="fg"><label>Admission Year</label><input id="fAdmissionYear" value="2024"></div>
+                    <div class="fg"><label>Pass-Out Year</label><input id="fPassYear" value="2026"></div>
+                    <div class="fg"><label>Trade Code</label><input id="fTradeCode" value="588"></div>
+                    <div class="fg"><label>Trade Name</label><input id="fTradeName" value="Welder (Pipe) (NSQF)"></div>
                     <div class="fg"><label>Center / ITI Code</label><input id="fCenterCode"></div>
-                    <div class="fg"><label>Center / ITI Name</label><input id="fCenterName"></div>
-                    <div class="fg"><label>Address</label><input id="fAddress"></div>
-                    <div class="fg"><label>Exam Center Address</label><input id="fExamAddress"></div>
-                    <div class="fg"><label>Shift</label><input id="fShift"></div>
-                    <div class="fg"><label>Unit</label><input id="fUnit"></div>
-                    <div class="fg"><label>Training Duration</label><input id="fDuration"></div>
-                    <div class="fg"><label>NSQF Level</label><input id="fNsqf"></div>
-                    <div class="fg"><label>Credits</label><input id="fCredits"></div>
-                    <div class="fg"><label>Certified</label><input id="fCertified"></div>
-                    <div class="fg"><label>Certificate issue date</label><input id="fIssueDate"></div>
-                    <div class="fg"><label>Photo</label><input type="file" accept="image/*" onchange="readPhoto(event)"></div>
+                    <div class="fg"><label>Center / ITI Name</label><input id="fCenterName" placeholder="Editable center name"></div>
+                    <div class="fg"><label>Address</label><input id="fAddress" placeholder="Editable address"></div>
+                    <div class="fg"><label>Exam Center Address</label><input id="fExamAddress" value="-"></div>
+                    <div class="fg"><label>Shift</label><input id="fShift" value="1"></div>
+                    <div class="fg"><label>Unit</label><input id="fUnit" value="1"></div>
+                    <div class="fg"><label>Training Duration</label><input id="fDuration" value="2024-2026"></div>
+                    <div class="fg"><label>NSQF Level</label><input id="fNsqf" value="2.5"></div>
+                    <div class="fg"><label>Credits</label><input id="fCredits" value="N/A"></div>
+                    <div class="fg"><label>Certified</label><input id="fCertified" value="Yes"></div>
+                    <div class="fg"><label>Issue Date</label><input id="fIssueDate" value="01-Jan-2027"></div>
+                    <div class="fg"><label>Subject 1 Marks</label><input id="m1" type="number" min="0" max="100" value="84"></div>
+                    <div class="fg"><label>Subject 2 Marks</label><input id="m2" type="number" min="0" max="100" value="90"></div>
+                    <div class="fg"><label>Subject 3 Marks</label><input id="m3" type="number" min="0" max="100" value="78"></div>
+                    <div class="fg"><label>Subject 4 Marks</label><input id="m4" type="number" min="0" max="100" value="82"></div>
+                    <div class="fg"><label>Subject 5 Marks</label><input id="m5" type="number" min="0" max="100" value="86"></div>
+                    <div class="fg"><label>Result / Marksheet PDF</label><input type="file" id="fPdf" accept="application/pdf"></div>
+                    <div class="fg"><label>Candidate Photo</label><input type="file" id="fPhoto" accept="image/*"></div>
                 </div>
-                <div style="display:flex; gap:8px; margin-top:12px;">
-                    <button class="btn" style="flex:1;" type="submit">Save Record</button>
-                    <button class="btn btn-accent" type="button" onclick="clearForm()">Clear</button>
+                <div class="row" style="margin-top:14px;">
+                    <button class="btn" style="flex:1;" type="submit">Save & Update All Views</button>
+                    <button class="btn btn-accent" type="button" onclick="clearAdminForm()">Clear</button>
                 </div>
             </form>
-            <div class="records-list">
-                <h4 style="margin-bottom:8px;">Saved Records</h4>
+            <div style="margin-top:18px; border-top:1px solid #e2e8f0; padding-top:12px;">
+                <h4>Saved Records</h4>
                 <div id="recordsList"></div>
             </div>
         </div>
     </div>
 
     <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
         const fallbackAvatar = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Crect width='140' height='140' fill='%23e5e7eb'/%3E%3Ccircle cx='70' cy='52' r='26' fill='%239ca3af'/%3E%3Cpath d='M24 128c0-26 20-40 46-40s46 14 46 40' fill='%239ca3af'/%3E%3C/svg%3E";
-        let uploadedPhoto = "", currentEditingPhoto = "";
+        let uploadedPhoto = "";
+        let editingPhoto = "";
+        let currentRoll = "";
+        let activePdfUrl = "";
 
-        const loadDB = () => JSON.parse(localStorage.getItem("trainee_db_custom_v1") || "{}");
-        const saveDB = (db) => localStorage.setItem("trainee_db_custom_v1", JSON.stringify(db));
+        const defaultPos = {
+            nameX: 34, nameY: 22,
+            fatherX: 34, fatherY: 27,
+            motherX: 34, motherY: 32,
+            dobX: 34, dobY: 37,
+            yearsX: 34, yearsY: 42,
+            marksX: 34, marksY: 49,
+            photoX: 80, photoY: 25,
+            qrX: 84, qrY: 84
+        };
 
-        // Separate Scanner Engine Factory (so Middle & Surface each have independent code/state)
+        const demoRecord = {
+            roll: "DEMO-2026-01",
+            name: "AARAV ROY",
+            father: "SUBHAS ROY",
+            mother: "MIRA ROY",
+            dob: "14-Aug-2005",
+            admissionYear: "2024",
+            passYear: "2026",
+            tradeCode: "588",
+            tradeName: "Welder (Pipe) (NSQF)",
+            centerCode: "TC-001",
+            centerName: "Demo Technical Training Center",
+            address: "West Bengal, India",
+            examAddress: "-",
+            shift: "1",
+            unit: "1",
+            duration: "2024-2026",
+            nsqf: "2.5",
+            credits: "N/A",
+            certified: "Yes",
+            issueDate: "01-Jan-2027",
+            marks: [84, 90, 78, 82, 86],
+            photo: fallbackAvatar,
+            pdf: null,
+            pdfName: "",
+            pos: { ...defaultPos }
+        };
+
+        function openDB() {
+            return new Promise((res, rej) => {
+                const req = indexedDB.open("portal_master_v1", 1);
+                req.onupgradeneeded = () => req.result.createObjectStore("records", { keyPath: "roll" });
+                req.onsuccess = () => res(req.result);
+                req.onerror = () => rej(req.error);
+            });
+        }
+        async function putRecord(rec) {
+            const db = await openDB();
+            const tx = db.transaction("records", "readwrite");
+            tx.objectStore("records").put(rec);
+            return new Promise((r, e) => { tx.oncomplete = r; tx.onerror = e; });
+        }
+        async function getRecord(roll) {
+            const db = await openDB();
+            const tx = db.transaction("records", "readonly");
+            const rec = await new Promise((r) => {
+                const q = tx.objectStore("records").get(roll);
+                q.onsuccess = () => r(q.result || null);
+                q.onerror = () => r(null);
+            });
+            if (rec) return { ...demoRecord, ...rec, pos: { ...defaultPos, ...(rec.pos || {}) } };
+            return roll === demoRecord.roll ? { ...demoRecord } : null;
+        }
+        async function getAllRecords() {
+            const db = await openDB();
+            const tx = db.transaction("records", "readonly");
+            const list = await new Promise((r) => {
+                const q = tx.objectStore("records").getAll();
+                q.onsuccess = () => r(q.result || []);
+                q.onerror = () => r([]);
+            });
+            const map = { [demoRecord.roll]: demoRecord };
+            list.forEach(item => { map[item.roll] = item; });
+            return Object.values(map);
+        }
+        async function deleteRecord(roll) {
+            const db = await openDB();
+            const tx = db.transaction("records", "readwrite");
+            tx.objectStore("records").delete(roll);
+            await new Promise((r) => { tx.oncomplete = r; });
+            renderRecordsList();
+        }
+
         function createScannerController(cfg) {
             let stream = null, timer = null;
-
             function stopCam() {
                 clearInterval(timer);
                 if (stream) stream.getTracks().forEach(t => t.stop());
                 stream = null;
-                const video = document.getElementById(cfg.videoId);
-                video.style.display = "none";
-                document.getElementById(cfg.badgeId).textContent = cfg.readyLabel;
+                const v = document.getElementById(cfg.videoId);
+                v.style.display = "none";
+                document.getElementById(cfg.badgeId).textContent = cfg.ready;
             }
-
             async function startCam() {
                 stopCam();
                 try {
                     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-                    const video = document.getElementById(cfg.videoId);
-                    video.srcObject = stream;
-                    video.style.display = "block";
-                    await video.play();
-                    document.getElementById(cfg.badgeId).textContent = cfg.camLabel;
-                    document.getElementById(cfg.statusId).textContent = "Scanning QR code...";
+                    const v = document.getElementById(cfg.videoId);
+                    v.srcObject = stream; v.style.display = "block"; await v.play();
+                    document.getElementById(cfg.badgeId).textContent = cfg.cam;
                     if ("BarcodeDetector" in window) {
-                        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+                        const det = new BarcodeDetector({ formats: ["qr_code"] });
                         timer = setInterval(async () => {
-                            const codes = await detector.detect(video);
+                            const codes = await det.detect(v);
                             if (codes.length) {
                                 let roll = codes[0].rawValue;
                                 try { roll = new URL(roll).searchParams.get("roll") || roll; } catch (_) {}
@@ -303,53 +581,229 @@
                         }, 500);
                     }
                 } catch (_) {
-                    document.getElementById(cfg.statusId).textContent = "Camera unavailable; type Roll No to verify.";
+                    document.getElementById(cfg.statusId).textContent = "Camera unavailable; enter Roll No manually.";
                 }
             }
-
             function verify() {
                 const roll = document.getElementById(cfg.inputId).value.trim();
-                const rec = loadDB()[roll];
-                if (!rec) {
-                    if (cfg.errId) {
-                        const el = document.getElementById(cfg.errId);
-                        el.textContent = "Record not found. Press Ctrl+Shift+A to add.";
-                        el.style.display = "block";
-                    } else {
-                        alert("Record not found: " + roll);
-                    }
-                    return;
-                }
-                if (cfg.errId) document.getElementById(cfg.errId).style.display = "none";
-                document.getElementById(cfg.badgeId).textContent = "VERIFYING";
-                document.getElementById(cfg.statusId).textContent = "Opening surface card...";
-                setTimeout(() => {
-                    stopCam();
-                    renderSurfaceCard(rec);
-                    document.getElementById("midScanner").style.display = "none";
-                    document.getElementById("surfaceCard").style.display = "block";
-                    document.getElementById("surfaceRollInput").value = rec.roll;
-                }, 750);
+                if (!roll) return;
+                stopCam();
+                loadRecord(roll);
             }
-
             return { startCam, stopCam, verify };
         }
 
         const midController = createScannerController({
             videoId: "midVideo", badgeId: "midBadge", statusId: "midStatus",
-            inputId: "midRollInput", errId: "midErr", readyLabel: "MID READY", camLabel: "MID CAM"
+            inputId: "midRollInput", ready: "MID READY", cam: "MID CAM"
         });
-
         const surfaceController = createScannerController({
             videoId: "surfaceVideo", badgeId: "surfaceBadge", statusId: "surfaceStatus",
-            inputId: "surfaceRollInput", errId: null, readyLabel: "SURFACE READY", camLabel: "SURFACE CAM"
+            inputId: "surfaceRollInput", ready: "SURFACE READY", cam: "SURFACE CAM"
         });
 
-        function openMiddleScanner() {
+        function openMiddleGate() {
             surfaceController.stopCam();
-            document.getElementById("surfaceCard").style.display = "none";
-            document.getElementById("midScanner").style.display = "block";
-            document.getElementById("midStatus").textContent = "Scan QR or enter Roll No to open the surface card.";
+            document.getElementById("midSection").style.display = "block";
+            document.getElementById("midRollInput").value = currentRoll || "";
+        }
+
+        function getGrade(pct) {
+            if (pct >= 85) return "A+ (Distinction)";
+            if (pct >= 70) return "A (First Class)";
+            if (pct >= 60) return "B+ (Good)";
+            if (pct >= 50) return "B (Second Class)";
+            if (pct >= 35) return "C (Pass)";
+            return "F (Fail)";
+        }
+
+        function enableDrag(elId, keyX, keyY) {
+            const el = document.getElementById(elId);
+            const stage = document.getElementById("pdfStage");
+            let dragging = false;
+            el.style.cursor = "grab";
+            el.addEventListener("pointerdown", (e) => {
+                dragging = true;
+                el.setPointerCapture(e.pointerId);
+                el.style.cursor = "grabbing";
+            });
+            el.addEventListener("pointermove", (e) => {
+                if (!dragging) return;
+                const r = stage.getBoundingClientRect();
+                const x = Math.max(2, Math.min(98, ((e.clientX - r.left) / r.width) * 100));
+                const y = Math.max(2, Math.min(98, ((e.clientY - r.top) / r.height) * 100));
+                el.style.left = x.toFixed(1) + "%";
+                el.style.top = y.toFixed(1) + "%";
+            });
+            el.addEventListener("pointerup", async () => {
+                if (!dragging) return;
+                dragging = false;
+                el.style.cursor = "grab";
+                if (!currentRoll) return;
+                const rec = await getRecord(currentRoll);
+                if (!rec) return;
+                rec.pos[keyX] = parseFloat(el.style.left);
+                rec.pos[keyY] = parseFloat(el.style.top);
+                await putRecord(rec);
+            });
+        }
+
+        enableDrag("ovName", "nameX", "nameY");
+        enableDrag("ovFather", "fatherX", "fatherY");
+        enableDrag("ovMother", "motherX", "motherY");
+        enableDrag("ovDob", "dobX", "dobY");
+        enableDrag("ovYears", "yearsX", "yearsY");
+        enableDrag("ovMarks", "marksX", "marksY");
+        enableDrag("ovPhoto", "photoX", "photoY");
+        enableDrag("ovQrScanner", "qrX", "qrY");
+
+        async function renderPdfAndOverlays(rec) {
+            const canvas = document.getElementById("pdfCanvas");
+            const empty = document.getElementById("pdfEmpty");
+            const dl = document.getElementById("downloadPdfBtn");
+            if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+            activePdfUrl = "";
+            dl.style.display = "none";
+
+            if (!rec.pdf) {
+                canvas.style.display = "none";
+                empty.style.display = "block";
+            } else {
+                const buf = await rec.pdf.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                const page = await pdf.getPage(1);
+                const vp = page.getViewport({ scale: 1.25 });
+                const ctx = canvas.getContext("2d");
+                canvas.width = vp.width; canvas.height = vp.height;
+                empty.style.display = "none"; canvas.style.display = "block";
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                activePdfUrl = URL.createObjectURL(rec.pdf);
+                dl.href = activePdfUrl;
+                dl.download = rec.pdfName || `${rec.roll}_result.pdf`;
+                dl.style.display = "inline-block";
+            }
+
+            const total = rec.marks.reduce((a, b) => a + Number(b || 0), 0);
+            const pct = (total / 5).toFixed(2);
+            const p = rec.pos;
+
+            const setOv = (id, x, y, text) => {
+                const el = document.getElementById(id);
+                el.style.left = x + "%"; el.style.top = y + "%";
+                el.textContent = text; el.style.display = "block";
+            };
+            setOv("ovName", p.nameX, p.nameY, "Name: " + rec.name);
+            setOv("ovFather", p.fatherX, p.fatherY, "Father: " + rec.father);
+            setOv("ovMother", p.motherX, p.motherY, "Mother: " + rec.mother);
+            setOv("ovDob", p.dobX, p.dobY, "DOB: " + rec.dob);
+            setOv("ovYears", p.yearsX, p.yearsY, `Adm: ${rec.admissionYear} | Pass: ${rec.passYear}`);
+            setOv("ovMarks", p.marksX, p.marksY, `Marks: ${total}/500 (${pct}%)`);
+
+            const photo = document.getElementById("ovPhoto");
+            photo.src = rec.photo || fallbackAvatar;
+            photo.style.left = p.photoX + "%"; photo.style.top = p.photoY + "%"; photo.style.display = "block";
+
+            const qrWrap = document.getElementById("ovQrScanner");
+            qrWrap.style.left = p.qrX + "%"; qrWrap.style.top = p.qrY + "%"; qrWrap.style.display = "block";
+            document.getElementById("ovQrRoll").textContent = rec.roll;
+            const qrBox = document.getElementById("ovQrBox");
+            qrBox.innerHTML = "";
+            const url = `${location.origin}${location.pathname}?roll=${encodeURIComponent(rec.roll)}`;
+            new QRCode(qrBox, { text: url, width: 62, height: 62 });
+        }
+
+        async function loadRecord(roll) {
+            const err = document.getElementById("midErr");
+            const rec = await getRecord(roll);
+            if (!rec) {
+                err.textContent = "Record not found for Roll: " + roll;
+                err.style.display = "block";
+                return;
+            }
+            err.style.display = "none";
+            currentRoll = rec.roll;
+            document.getElementById("midSection").style.display = "none";
+            document.getElementById("verifyLoader").style.display = "block";
+
+            setTimeout(async () => {
+                document.getElementById("verifyLoader").style.display = "none";
+                const photo = rec.photo || fallbackAvatar;
+                const total = rec.marks.reduce((a, b) => a + Number(b || 0), 0);
+                const pct = (total / 5).toFixed(2);
+                const grade = getGrade(Number(pct));
+                const subjects = ["Trade Theory", "Trade Practical", "Workshop Calc. & Science", "Engineering Drawing", "Employability Skills"];
+
+                document.getElementById("headerTitle").textContent = rec.centerName || "Trainee Verification Portal";
+                document.getElementById("bannerPhoto").src = photo;
+                document.getElementById("bannerMeta").textContent = `${rec.name} | Roll: ${rec.roll} | ${rec.tradeName} | ${total}/500 (${pct}%)`;
+                document.getElementById("verifiedBanner").style.display = "flex";
+
+                const set = (id, v) => document.getElementById(id).textContent = v || "-";
+                document.getElementById("vPhoto").src = photo;
+                document.getElementById("surfaceRollInput").value = rec.roll;
+                document.getElementById("remoteRoll").value = rec.roll;
+                set("vRoll", rec.roll); set("vName", rec.name); set("vFather", rec.father); set("vMother", rec.mother);
+                set("vTradeCode", rec.tradeCode); set("vTradeName", rec.tradeName);
+                set("vAdmissionYear", rec.admissionYear); set("vPassYear", rec.passYear); set("vDob", rec.dob);
+                set("vCenterCode", rec.centerCode); set("vCenterName", rec.centerName);
+                set("vAddress", rec.address); set("vExamAddress", rec.examAddress);
+                set("vShift", rec.shift); set("vUnit", rec.unit); set("vDuration", rec.duration);
+                set("vNsqf", rec.nsqf); set("vCredits", rec.credits); set("vCertified", rec.certified);
+                set("vIssueDate", rec.issueDate);
+                set("vMarksSummary", `${total} / 500 (${pct}%) - ${grade}`);
+
+                set("msCenter", rec.centerName || "Training Center");
+                set("msAddress", rec.address || "");
+                document.getElementById("msPhoto").src = photo;
+                set("msRoll", rec.roll); set("msTrade", rec.tradeName); set("msName", rec.name); set("msDob", rec.dob);
+                set("msFather", rec.father); set("msMother", rec.mother); set("msSession", rec.duration);
+                set("msStatus", pct >= 35 ? "PASS" : "FAIL");
+                document.getElementById("msBody").innerHTML = subjects.map((s, i) =>
+                    `<tr><td>${i + 1}</td><td class="left">${s}</td><td>100</td><td>33</td><td><strong>${rec.marks[i] ?? 0}</strong></td></tr>`
+                ).join("");
+                set("msFull", 500); set("msPass", 165); set("msGot", total); set("msPct", pct); set("msGrade", grade);
+
+                set("certCenter", rec.centerName || "Training Center");
+                set("certAddress", rec.address || "");
+                document.getElementById("certPhoto").src = photo;
+                document.getElementById("certStatement").innerHTML =
+                    `This is to certify that <strong>${rec.name}</strong>, child of <strong>${rec.father}</strong> and <strong>${rec.mother}</strong>, ` +
+                    `born on <strong>${rec.dob}</strong>, Roll No. <strong>${rec.roll}</strong>, completed <strong>${rec.tradeName}</strong> ` +
+                    `(${rec.admissionYear}-${rec.passYear}) with <strong>${pct}%</strong> (<strong>${grade}</strong>).`;
+
+                const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(rec.roll)}`;
+                set("qrCardLabel", rec.roll);
+                ["qrCardBox", "msQrBox", "certQrBox"].forEach(id => {
+                    const box = document.getElementById(id);
+                    box.innerHTML = "";
+                    new QRCode(box, { text: verifyUrl, width: 72, height: 72 });
+                });
+
+                await renderPdfAndOverlays(rec);
+                document.getElementById("viewTabs").style.display = "flex";
+                switchView("card");
+            }, 650);
+        }
+
+        function switchView(view) {
+            ["cardView", "pdfView", "marksheetView", "certificateView"].forEach(id => {
+                document.getElementById(id).style.display = "none";
+            });
+            const map = { card: "cardView", pdf: "pdfView", marksheet: "marksheetView", certificate: "certificateView" };
+            document.getElementById(map[view]).style.display = "block";
+        }
+
+        function toggleLayer(id) {
+            const el = document.getElementById(id);
+            el.style.display = el.style.display === "none" ? "block" : "none";
+        }
+
+        async function stepRecord(dir) {
+            const list = await getAllRecords();
+            if (!list.length) return;
+            const idx = list.findIndex(r => r.roll === currentRoll);
+            const next = list[(idx + dir + list.length) % list.length];
+            loadRecord(next.roll);
         }
 
         document.addEventListener("keydown", (e) => {
@@ -358,42 +812,45 @@
                 document.getElementById("loginModal").style.display = "flex";
             }
         });
-
         function checkAdmin() {
             if (document.getElementById("adminPass").value === "admin123") {
                 closeModals();
                 renderRecordsList();
                 document.getElementById("adminModal").style.display = "flex";
-            } else alert("Wrong password");
+            } else alert("Invalid password");
         }
         function closeModals() {
             document.getElementById("loginModal").style.display = "none";
             document.getElementById("adminModal").style.display = "none";
         }
-        function clearForm() {
+        function clearAdminForm() {
             document.querySelector("#adminModal form").reset();
-            uploadedPhoto = ""; currentEditingPhoto = "";
-        }
-        function readPhoto(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const r = new FileReader();
-            r.onload = (ev) => uploadedPhoto = ev.target.result;
-            r.readAsDataURL(file);
+            uploadedPhoto = ""; editingPhoto = "";
         }
 
-        function saveRecord(e) {
+        document.getElementById("fPhoto").addEventListener("change", (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const rd = new FileReader();
+            rd.onload = (ev) => uploadedPhoto = ev.target.result;
+            rd.readAsDataURL(f);
+        });
+
+        async function saveRecord(e) {
             e.preventDefault();
-            const db = loadDB();
-            const roll = document.getElementById("fRoll").value.trim();
-            db[roll] = {
+            const roll = document.getElementById("fRoll").value.trim().toUpperCase();
+            const prev = (await getRecord(roll)) || {};
+            const pdfFile = document.getElementById("fPdf").files[0] || prev.pdf || null;
+            const rec = {
                 roll,
                 name: document.getElementById("fName").value.trim(),
                 father: document.getElementById("fFather").value.trim(),
+                mother: document.getElementById("fMother").value.trim(),
+                dob: document.getElementById("fDob").value.trim(),
+                admissionYear: document.getElementById("fAdmissionYear").value.trim(),
+                passYear: document.getElementById("fPassYear").value.trim(),
                 tradeCode: document.getElementById("fTradeCode").value.trim(),
                 tradeName: document.getElementById("fTradeName").value.trim(),
-                admissionYear: document.getElementById("fAdmissionYear").value.trim(),
-                dob: document.getElementById("fDob").value.trim(),
                 centerCode: document.getElementById("fCenterCode").value.trim(),
                 centerName: document.getElementById("fCenterName").value.trim(),
                 address: document.getElementById("fAddress").value.trim(),
@@ -405,78 +862,52 @@
                 credits: document.getElementById("fCredits").value.trim(),
                 certified: document.getElementById("fCertified").value.trim(),
                 issueDate: document.getElementById("fIssueDate").value.trim(),
-                photo: uploadedPhoto || currentEditingPhoto || fallbackAvatar
+                marks: [1, 2, 3, 4, 5].map(n => Number(document.getElementById("m" + n).value || 0)),
+                photo: uploadedPhoto || editingPhoto || prev.photo || fallbackAvatar,
+                pdf: pdfFile,
+                pdfName: pdfFile ? pdfFile.name : (prev.pdfName || ""),
+                pos: prev.pos || { ...defaultPos }
             };
-            uploadedPhoto = ""; currentEditingPhoto = "";
-            saveDB(db);
+            uploadedPhoto = ""; editingPhoto = "";
+            await putRecord(rec);
             closeModals();
-            document.getElementById("midRollInput").value = roll;
-            midController.verify();
+            loadRecord(roll);
         }
 
-        function editRecord(roll) {
-            const r = loadDB()[roll];
+        async function editRecord(roll) {
+            const r = await getRecord(roll);
             if (!r) return;
             const set = (id, v) => document.getElementById(id).value = v || "";
-            set("fRoll", r.roll); set("fName", r.name); set("fFather", r.father);
+            set("fRoll", r.roll); set("fName", r.name); set("fFather", r.father); set("fMother", r.mother);
+            set("fDob", r.dob); set("fAdmissionYear", r.admissionYear); set("fPassYear", r.passYear);
             set("fTradeCode", r.tradeCode); set("fTradeName", r.tradeName);
-            set("fAdmissionYear", r.admissionYear); set("fDob", r.dob);
             set("fCenterCode", r.centerCode); set("fCenterName", r.centerName);
             set("fAddress", r.address); set("fExamAddress", r.examAddress);
             set("fShift", r.shift); set("fUnit", r.unit); set("fDuration", r.duration);
-            set("fNsqf", r.nsqf); set("fCredits", r.credits); set("fCertified", r.certified);
-            set("fIssueDate", r.issueDate);
-            currentEditingPhoto = r.photo || ""; uploadedPhoto = "";
+            set("fNsqf", r.nsqf); set("fCredits", r.credits); set("fCertified", r.certified); set("fIssueDate", r.issueDate);
+            [1, 2, 3, 4, 5].forEach((n, i) => set("m" + n, r.marks[i] ?? 0));
+            editingPhoto = r.photo || "";
+            uploadedPhoto = "";
         }
 
-        function deleteRecord(roll) {
-            const db = loadDB();
-            delete db[roll];
-            saveDB(db);
-            renderRecordsList();
-        }
-
-        function renderRecordsList() {
+        async function renderRecordsList() {
+            const list = await getAllRecords();
             const box = document.getElementById("recordsList");
-            const entries = Object.values(loadDB());
-            if (!entries.length) {
-                box.innerHTML = "<div style='color:var(--muted); font-size:0.86rem;'>No records saved yet.</div>";
-                return;
-            }
-            box.innerHTML = entries.map(r => `
+            box.innerHTML = list.map(r => `
                 <div class="rec-item">
-                    <div><strong>${r.roll}</strong> — ${r.name || ""}</div>
-                    <div style="display:flex; gap:6px;">
-                        <button class="btn" style="padding:5px 10px; font-size:0.8rem;" onclick="editRecord('${r.roll}')">Edit</button>
-                        <button class="btn btn-danger" style="padding:5px 10px; font-size:0.8rem;" onclick="deleteRecord('${r.roll}')">Delete</button>
+                    <div><strong>${r.roll}</strong> - ${r.name} (${r.centerName || "Custom"})</div>
+                    <div class="row" style="margin:0;">
+                        <button class="btn" style="padding:5px 10px; font-size:0.8rem;" onclick="closeModals(); loadRecord('${r.roll}')">Open</button>
+                        <button class="btn btn-accent" style="padding:5px 10px; font-size:0.8rem;" onclick="editRecord('${r.roll}')">Edit</button>
+                        ${r.roll !== demoRecord.roll ? `<button class="btn btn-danger" style="padding:5px 10px; font-size:0.8rem;" onclick="deleteRecord('${r.roll}')">Delete</button>` : ""}
                     </div>
                 </div>
             `).join("");
         }
 
-        function renderSurfaceCard(r) {
-            const set = (id, val) => document.getElementById(id).textContent = val || "-";
-            document.getElementById("vPhoto").src = r.photo || fallbackAvatar;
-            set("vRoll", r.roll); set("vName", r.name); set("vFather", r.father);
-            set("vTradeCode", r.tradeCode); set("vTradeName", r.tradeName);
-            set("vAdmissionYear", r.admissionYear); set("vDob", r.dob);
-            set("vCenterCode", r.centerCode); set("vCenterName", r.centerName);
-            set("vAddress", r.address); set("vExamAddress", r.examAddress);
-            set("vShift", r.shift); set("vUnit", r.unit); set("vDuration", r.duration);
-            set("vNsqf", r.nsqf); set("vCredits", r.credits); set("vCertified", r.certified);
-            set("vIssueDate", r.issueDate);
-            document.getElementById("topCenterName").textContent = r.centerName || "Trainee Verification Portal";
-
-            const url = `${location.origin}${location.pathname}?roll=${encodeURIComponent(r.roll)}`;
-            set("qrText", r.roll);
-            const qr = document.getElementById("qrBox");
-            qr.innerHTML = "";
-            new QRCode(qr, { text: url, width: 72, height: 72 });
-        }
-
         window.onload = () => {
             const q = new URLSearchParams(location.search).get("roll");
-            if (q) { document.getElementById("midRollInput").value = q; midController.verify(); }
+            loadRecord((q || demoRecord.roll).toUpperCase());
         };
     </script>
 </body>
