@@ -79,7 +79,6 @@
         }
         .doc-inner { position: relative; z-index: 1; }
 
-        /* Exact consolidated marksheet layout without government emblem */
         .ms-top-grid {
             display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 10px;
         }
@@ -88,8 +87,8 @@
         .ms-left-col img { width: 88px; height: 108px; object-fit: cover; border: 1px solid #334155; display: block; background: #f8fafc; }
 
         .ms-center-col { flex: 1; text-align: center; padding-top: 2px; }
-        .ms-center-col img.marksheet-logo {
-            max-height: 74px; max-width: 240px; object-fit: contain; display: block; margin: 0 auto 6px;
+        .ms-center-col img.doc-personal-logo {
+            height: 68px; max-height: 68px; max-width: 240px; object-fit: contain; display: block; margin: 0 auto 6px;
         }
         .ms-title-main { font-size: 0.92rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.2px; }
         .ms-title-sub { font-size: 0.8rem; font-weight: 600; color: #1e293b; margin-top: 2px; }
@@ -118,7 +117,6 @@
             margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1;
             font-size: 0.67rem; color: #475569; line-height: 1.45;
         }
-
         .cert-body { text-align: center; line-height: 2.1; font-size: 1.05rem; margin: 26px auto; max-width: 720px; color: #1e293b; }
 
         /* 4. ADMIN MODALS */
@@ -179,7 +177,7 @@
     </section>
 
     <section id="docContainer">
-        <!-- CONSOLIDATED MARKSHEET (NO GOVT LOGO) -->
+        <!-- CONSOLIDATED MARKSHEET -->
         <div class="doc-sheet" id="marksheetSheet" style="display:none;">
             <div class="doc-watermark">CONSOLIDATED STATEMENT</div>
             <div class="doc-inner">
@@ -189,7 +187,7 @@
                         <img id="mPhoto" src="" alt="Photo">
                     </div>
                     <div class="ms-center-col">
-                        <img class="marksheet-logo" src="logo.png" alt="Marksheet Logo">
+                        <img id="marksheetLogoImg" class="doc-personal-logo" src="logo.png" alt="Marksheet Logo">
                         <div class="ms-title-main">CONSOLIDATED STATEMENT OF MARKS</div>
                         <div class="ms-title-sub" id="mInstTitle"></div>
                         <div class="ms-session-line">Academic Session: <span id="mSession"></span></div>
@@ -293,7 +291,7 @@
                         <img id="cPhoto" src="" alt="Photo">
                     </div>
                     <div class="ms-center-col">
-                        <img class="marksheet-logo" src="logo.png" alt="Certificate Logo">
+                        <img id="certificateLogoImg" class="doc-personal-logo" src="logo.png" alt="Certificate Logo">
                         <div class="ms-title-main" id="cInstTitle"></div>
                         <div class="ms-title-sub" style="color:var(--gold); font-weight:700; margin-top:4px;">TRADE CERTIFICATE</div>
                     </div>
@@ -333,11 +331,12 @@
                 <button class="btn btn-danger btn-sm" onclick="closeModals()">Close</button>
             </div>
 
-            <div class="section-title">Separate Logos &amp; Front Photo</div>
+            <div class="section-title">Logo Upload (Certificate / Marksheet / Scan Profile)</div>
             <div class="grid">
                 <div class="fg"><label>Front Page College Photo</label><input type="file" id="fCollegePhoto" accept="image/*"></div>
                 <div class="fg"><label>Scan Profile Logo (Round)</label><input type="file" id="fProfileLogo" accept="image/*"></div>
-                <div class="fg"><label>Marksheet / Certificate Logo</label><input type="file" id="fMarksheetLogo" accept="image/*"></div>
+                <div class="fg"><label>Marksheet Logo (Personal)</label><input type="file" id="fMarksheetLogo" accept="image/*"></div>
+                <div class="fg"><label>Certificate Logo (Personal)</label><input type="file" id="fCertificateLogo" accept="image/*"></div>
             </div>
 
             <form onsubmit="saveStudent(event)">
@@ -391,7 +390,7 @@
     <script>
         const ADMIN_PASS = "admin123";
         const fallbackCollege = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='700'%3E%3Crect width='1200' height='700' fill='%230f172a'/%3E%3Ctext x='600' y='360' text-anchor='middle' fill='%23e2e8f0' font-size='40' font-family='Arial' font-weight='bold'%3EINSTITUTE CAMPUS%3C/text%3E%3C/svg%3E";
-        const fallbackLogo = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='80'%3E%3Crect width='220' height='80' rx='10' fill='%230f4c81'/%3E%3Ctext x='110' y='48' text-anchor='middle' fill='%23ffffff' font-size='20' font-family='Arial' font-weight='bold'%3ELOGO%3C/text%3E%3C/svg%3E";
+        const fallbackLogo = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='68'%3E%3Crect width='220' height='68' rx='10' fill='%230f4c81'/%3E%3Ctext x='110' y='42' text-anchor='middle' fill='%23ffffff' font-size='20' font-family='Arial' font-weight='bold'%3ELOGO%3C/text%3E%3C/svg%3E";
         const fallbackAvatar = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Crect width='140' height='140' fill='%23e5e7eb'/%3E%3Ccircle cx='70' cy='52' r='26' fill='%239ca3af'/%3E%3Cpath d='M24 128c0-26 20-40 46-40s46 14 46 40' fill='%239ca3af'/%3E%3C/svg%3E";
 
         let isAdmin = false, uploadedPhoto = "", editingPhoto = "";
@@ -405,11 +404,13 @@
             pLogo.src = localStorage.getItem("portal_profile_logo") || "logo.png";
             pLogo.onerror = () => { pLogo.src = fallbackLogo; };
 
-            const mLogoSrc = localStorage.getItem("portal_marksheet_logo") || "logo.png";
-            document.querySelectorAll("img.marksheet-logo").forEach(img => {
-                img.src = mLogoSrc;
-                img.onerror = () => { img.src = fallbackLogo; };
-            });
+            const mLogo = document.getElementById("marksheetLogoImg");
+            mLogo.src = localStorage.getItem("portal_marksheet_logo") || "logo.png";
+            mLogo.onerror = () => { mLogo.src = fallbackLogo; };
+
+            const certLogo = document.getElementById("certificateLogoImg");
+            certLogo.src = localStorage.getItem("portal_certificate_logo") || localStorage.getItem("portal_marksheet_logo") || "logo.png";
+            certLogo.onerror = () => { certLogo.src = fallbackLogo; };
         }
 
         function bindImageUpload(inputId, storageKey) {
@@ -423,6 +424,7 @@
         bindImageUpload("fCollegePhoto", "portal_college_photo");
         bindImageUpload("fProfileLogo", "portal_profile_logo");
         bindImageUpload("fMarksheetLogo", "portal_marksheet_logo");
+        bindImageUpload("fCertificateLogo", "portal_certificate_logo");
 
         document.getElementById("fCandPhoto").addEventListener("change", (e) => {
             const f = e.target.files[0]; if (!f) return;
@@ -433,7 +435,7 @@
 
         function openDB() {
             return new Promise((res, rej) => {
-                const req = indexedDB.open("training_portal_db_v3", 1);
+                const req = indexedDB.open("training_portal_db_v5", 1);
                 req.onupgradeneeded = () => req.result.createObjectStore("students", { keyPath: "roll" });
                 req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
             });
@@ -442,6 +444,32 @@
         async function dbGet(roll) { const db = await openDB(); const tx = db.transaction("students", "readonly"); return new Promise((r) => { const q = tx.objectStore("students").get(roll); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); }
         async function dbAll() { const db = await openDB(); const tx = db.transaction("students", "readonly"); return new Promise((r) => { const q = tx.objectStore("students").getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); }
         async function dbDelete(roll) { const db = await openDB(); const tx = db.transaction("students", "readwrite"); tx.objectStore("students").delete(roll); await new Promise((r) => { tx.oncomplete = r; }); renderRecordsList(); }
+
+        function buildRecordFromForm(prev = {}) {
+            const roll = document.getElementById("fRoll").value.trim().toUpperCase();
+            return {
+                roll, reg: document.getElementById("fReg").value.trim() || roll,
+                name: document.getElementById("fName").value.trim(), father: document.getElementById("fFather").value.trim(),
+                mother: document.getElementById("fMother").value.trim(), dob: document.getElementById("fDob").value.trim(),
+                trade: document.getElementById("fTrade").value.trim(), nsqf: document.getElementById("fNsqf").value.trim(),
+                type: document.getElementById("fType").value.trim(), session: document.getElementById("fSession").value.trim(),
+                examMY: document.getElementById("fExamMY").value.trim(),
+                instName: document.getElementById("fInstName").value.trim(), instAddr: document.getElementById("fInstAddr").value.trim(),
+                place: document.getElementById("fPlace").value.trim(), issueDate: document.getElementById("fIssueDate").value.trim(),
+                y1tt: Number(document.getElementById("y1tt").value || 0), y1es: Number(document.getElementById("y1es").value || 0),
+                y1tp: Number(document.getElementById("y1tp").value || 0), y1fa: Number(document.getElementById("y1fa").value || 0),
+                y2tt: Number(document.getElementById("y2tt").value || 0), y2es: Number(document.getElementById("y2es").value || 0),
+                y2tp: Number(document.getElementById("y2tp").value || 0), y2fa: Number(document.getElementById("y2fa").value || 0),
+                photo: uploadedPhoto || editingPhoto || prev.photo || fallbackAvatar
+            };
+        }
+
+        // Live preview sync while typing in Admin Panel
+        document.querySelector("#adminModal form").addEventListener("input", () => {
+            const roll = document.getElementById("fRoll").value.trim().toUpperCase();
+            if (!roll) return;
+            populateAll(buildRecordFromForm({}));
+        });
 
         document.addEventListener("keydown", (e) => {
             if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
@@ -522,21 +550,7 @@
         async function saveStudent(e) {
             e.preventDefault();
             const roll = document.getElementById("fRoll").value.trim().toUpperCase(), prev = (await dbGet(roll)) || {};
-            const rec = {
-                roll, reg: document.getElementById("fReg").value.trim() || roll,
-                name: document.getElementById("fName").value.trim(), father: document.getElementById("fFather").value.trim(),
-                mother: document.getElementById("fMother").value.trim(), dob: document.getElementById("fDob").value.trim(),
-                trade: document.getElementById("fTrade").value.trim(), nsqf: document.getElementById("fNsqf").value.trim(),
-                type: document.getElementById("fType").value.trim(), session: document.getElementById("fSession").value.trim(),
-                examMY: document.getElementById("fExamMY").value.trim(),
-                instName: document.getElementById("fInstName").value.trim(), instAddr: document.getElementById("fInstAddr").value.trim(),
-                place: document.getElementById("fPlace").value.trim(), issueDate: document.getElementById("fIssueDate").value.trim(),
-                y1tt: Number(document.getElementById("y1tt").value || 0), y1es: Number(document.getElementById("y1es").value || 0),
-                y1tp: Number(document.getElementById("y1tp").value || 0), y1fa: Number(document.getElementById("y1fa").value || 0),
-                y2tt: Number(document.getElementById("y2tt").value || 0), y2es: Number(document.getElementById("y2es").value || 0),
-                y2tp: Number(document.getElementById("y2tp").value || 0), y2fa: Number(document.getElementById("y2fa").value || 0),
-                photo: uploadedPhoto || editingPhoto || prev.photo || fallbackAvatar
-            };
+            const rec = buildRecordFromForm(prev);
             uploadedPhoto = ""; editingPhoto = "";
             await dbPut(rec); populateAll(rec); closeModals(); showView("marksheet");
         }
