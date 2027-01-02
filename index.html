@@ -17,7 +17,7 @@
         * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 0; }
         body { background: var(--bg); color: var(--ink); min-height: 100vh; }
 
-        /* 1. PUBLIC FRONT PAGE: ONLY COLLEGE PHOTO + SOFT CAMPUS BACKDROP */
+        /* 1. PUBLIC FRONT PAGE */
         #publicHome {
             min-height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center;
             padding: 24px;
@@ -116,12 +116,10 @@
 </head>
 <body class="hide-guides">
 
-    <!-- 1. PUBLIC FRONT PAGE -->
     <section id="publicHome">
         <img id="collegeBannerImg" src="college.jpg" alt="Institute">
     </section>
 
-    <!-- 2. ADMIN BAR -->
     <div id="adminBar">
         <button class="btn btn-accent" onclick="openAdminModal()">Admin Panel</button>
         <button class="btn" onclick="showView('profile')">Trainee Profile</button>
@@ -130,11 +128,11 @@
         <button class="btn btn-teal" onclick="downloadDocPdf('mark')">Download Marksheet PDF</button>
         <button class="btn btn-gold" onclick="downloadDocPdf('cert')">Download Certificate PDF</button>
         <button class="btn" onclick="document.body.classList.toggle('hide-guides')">Toggle Box Guide</button>
+        <button class="btn" onclick="resetPositions()">Reset Positions</button>
         <button class="btn" onclick="window.print()">Print / Save PDF</button>
         <button class="btn btn-danger" onclick="logoutAdmin()">Lock</button>
     </div>
 
-    <!-- 3. QR SCANNED PROFILE -->
     <section id="profileView">
         <div class="profile-logo-bar">
             <img id="profileLogoImg" src="logo.png" alt="Profile Logo">
@@ -149,6 +147,7 @@
             <div class="field"><div class="field-label">Mother Name</div><div class="field-value" id="pMother"></div></div>
             <div class="field"><div class="field-label">Date of Birth</div><div class="field-value" id="pDob"></div></div>
             <div class="field"><div class="field-label">Trade Name</div><div class="field-value" id="pTrade"></div></div>
+            <div class="field"><div class="field-label">NSQF Level</div><div class="field-value" id="pNsqf"></div></div>
             <div class="field"><div class="field-label">Session / Exam Month-Year</div><div class="field-value" id="pExamMY"></div></div>
             <div class="field"><div class="field-label">Institute Name &amp; Address</div><div class="field-value" id="pInstitute"></div></div>
             <div class="field"><div class="field-label">Total Marks</div><div class="field-value" id="pTotal"></div></div>
@@ -157,7 +156,6 @@
         </div>
     </section>
 
-    <!-- 4. MARKSHEET & CERTIFICATE OVERLAYS -->
     <section id="docContainer">
         <div class="sheet-canvas" id="marksheetSheet" style="display:none;">
             <img class="sheet-bg" id="msBgImg" src="marksheet_bg.jpg" alt="">
@@ -170,12 +168,13 @@
             <div class="layer txt" data-key="msSession" style="left:50%; top:35%;"></div>
             <div class="layer txt" data-key="msName" style="left:28%; top:43%;"></div>
             <div class="layer txt" data-key="msFather" style="left:28%; top:47%;"></div>
-            <div class="layer txt" data-key="msTrade" style="left:28%; top:51%;"></div>
-            <div class="layer txt" data-key="msInst" style="left:36%; top:55%;"></div>
+            <div class="layer txt" data-key="msMother" style="left:28%; top:50%;"></div>
+            <div class="layer txt" data-key="msTrade" style="left:28%; top:53%;"></div>
+            <div class="layer txt" data-key="msInst" style="left:36%; top:56%;"></div>
             <div class="layer txt" data-key="msDob" style="left:82%; top:43%;"></div>
             <div class="layer txt" data-key="msExamMY" style="left:82%; top:47%;"></div>
-            <div class="layer txt" data-key="msNsqf" style="left:75%; top:51%;"></div>
-            <div class="layer txt" data-key="msType" style="left:87%; top:51%;"></div>
+            <div class="layer txt" data-key="msNsqf" style="left:75%; top:52%;"></div>
+            <div class="layer txt" data-key="msType" style="left:87%; top:52%;"></div>
 
             <div class="layer txt" data-key="y1tt" style="left:31%; top:65%;"></div>
             <div class="layer txt" data-key="y1es" style="left:45%; top:65%;"></div>
@@ -212,7 +211,6 @@
         </div>
     </section>
 
-    <!-- LOGIN MODAL -->
     <div class="modal" id="loginModal">
         <div class="modal-box" style="max-width:340px;">
             <h3 style="margin-bottom:10px;">Admin Login</h3>
@@ -224,7 +222,6 @@
         </div>
     </div>
 
-    <!-- ADMIN PANEL MODAL -->
     <div class="modal" id="adminModal">
         <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -362,10 +359,11 @@
                 });
             });
         }
+        function resetPositions() { localStorage.removeItem("portal_overlay_pos"); location.reload(); }
 
         function openDB() {
             return new Promise((res, rej) => {
-                const req = indexedDB.open("training_portal_db_v7", 1);
+                const req = indexedDB.open("training_portal_db_v8", 1);
                 req.onupgradeneeded = () => req.result.createObjectStore("students", { keyPath: "roll" });
                 req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
             });
@@ -374,6 +372,14 @@
         async function dbGet(roll) { const db = await openDB(); const tx = db.transaction("students", "readonly"); return new Promise((ok) => { const q = tx.objectStore("students").get(roll); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }
         async function dbAll() { const db = await openDB(); const tx = db.transaction("students", "readonly"); return new Promise((ok) => { const q = tx.objectStore("students").getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]); }); }
         async function dbDelete(roll) { const db = await openDB(); const tx = db.transaction("students", "readwrite"); tx.objectStore("students").delete(roll); await new Promise((ok) => { tx.oncomplete = ok; }); renderRecordsList(); }
+
+        function encodeShareData(r) {
+            const copy = { ...r, photo: "" };
+            return btoa(unescape(encodeURIComponent(JSON.stringify(copy))));
+        }
+        function decodeShareData(d) {
+            try { return JSON.parse(decodeURIComponent(escape(atob(d)))); } catch (_) { return null; }
+        }
 
         function generatePdfBlob(lines) {
             const esc = (s) => String(s || "").replace(/[^\x20-\x7E]/g, " ").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
@@ -409,15 +415,14 @@
             const y1tot = r.y1tt + r.y1es + r.y1tp + r.y1fa;
             const y2tot = r.y2tt + r.y2es + r.y2tp + r.y2fa;
             const grand = y1tot + y2tot;
-            const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(r.roll)}`;
-            const lines = [
+            const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(r.roll)}&d=${encodeURIComponent(encodeShareData(r))}`;
+            const blob = generatePdfBlob([
                 type === "cert" ? "TRADE CERTIFICATE" : "CONSOLIDATED STATEMENT OF MARKS",
                 `Roll No: ${r.roll}`, `Reg No: ${r.reg || r.roll}`, `Name: ${r.name}`,
                 `Father: ${r.father}`, `Mother: ${r.mother || "-"}`, `DOB: ${r.dob}`,
                 `Trade: ${r.trade}`, `Session: ${r.session} (${r.examMY})`,
                 `Total Marks: ${grand}/1200`, `Verify URL: ${verifyUrl}`
-            ];
-            const blob = generatePdfBlob(lines);
+            ]);
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
@@ -425,11 +430,7 @@
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1500);
         }
-
-        async function downloadRollPdf(roll, type) {
-            const r = await dbGet(roll);
-            if (r) downloadDocPdf(type, r);
-        }
+        async function downloadRollPdf(roll, type) { const r = await dbGet(roll); if (r) downloadDocPdf(type, r); }
 
         document.addEventListener("keydown", (e) => {
             if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
@@ -460,18 +461,20 @@
             const grand = tt + es + tp + fa;
             const pct = ((grand / 1200) * 100).toFixed(2);
             const status = grand >= 420 ? "Pass" : "Fail";
-            const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(r.roll)}`;
+            const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(r.roll)}&d=${encodeURIComponent(encodeShareData(r))}`;
             const set = (id, v) => document.getElementById(id).textContent = v ?? "";
 
             document.getElementById("pPhoto").src = photo;
             set("pRoll", r.roll); set("pReg", r.reg || r.roll); set("pName", r.name); set("pFather", r.father);
-            set("pMother", r.mother); set("pDob", r.dob); set("pTrade", r.trade); set("pExamMY", `${r.session} / ${r.examMY}`);
-            set("pInstitute", r.inst); set("pTotal", `${grand} / 1200 (${pct}%)`); set("pResult", status); set("pIssueDate", r.date);
+            set("pMother", r.mother); set("pDob", r.dob); set("pTrade", r.trade); set("pNsqf", r.nsqf);
+            set("pExamMY", `${r.session} / ${r.examMY}`); set("pInstitute", r.inst);
+            set("pTotal", `${grand} / 1200 (${pct}%)`); set("pResult", status); set("pIssueDate", r.date);
 
             document.getElementById("msPhoto").src = photo;
             set("msReg", r.reg || r.roll); set("msRoll", r.roll); set("msSession", `Academic Session - ${r.session}`);
-            set("msName", r.name); set("msFather", r.father); set("msTrade", r.trade); set("msInst", r.inst);
-            set("msDob", r.dob); set("msExamMY", r.examMY); set("msNsqf", r.nsqf); set("msType", r.type);
+            set("msName", r.name); set("msFather", r.father); set("msMother", r.mother);
+            set("msTrade", r.trade); set("msInst", r.inst); set("msDob", r.dob); set("msExamMY", r.examMY);
+            set("msNsqf", `NSQF ${r.nsqf}`); set("msType", r.type);
             set("y1tt", r.y1tt); set("y1es", r.y1es); set("y1tp", r.y1tp); set("y1fa", r.y1fa); set("y1tot", y1tot);
             set("y2tt", r.y2tt); set("y2es", r.y2es); set("y2tp", r.y2tp); set("y2fa", r.y2fa); set("y2tot", y2tot);
             set("mtTT", tt); set("mtES", es); set("mtTP", tp); set("mtFA", fa); set("mtGrand", grand);
@@ -547,10 +550,13 @@
 
         window.onload = async () => {
             applyAssets(); initDragging();
-            const rollParam = new URLSearchParams(location.search).get("roll");
+            const params = new URLSearchParams(location.search);
+            const rollParam = params.get("roll");
+            const shared = params.get("d") ? decodeShareData(params.get("d")) : null;
             if (rollParam) {
-                const r = await dbGet(rollParam.toUpperCase());
-                if (r) { populateAll(r); showView("profile"); }
+                const localRec = await dbGet(rollParam.toUpperCase());
+                const rec = localRec || (shared ? { ...shared, photo: fallbackAvatar } : null);
+                if (rec) { populateAll(rec); showView("profile"); }
             }
         };
     </script>
