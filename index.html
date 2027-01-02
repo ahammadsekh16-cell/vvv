@@ -40,10 +40,8 @@
         .btn-danger { background: #dc2626; }
         .btn-teal { background: #0f766e; }
 
-        /* Admin-only download & print controls */
         body:not(.admin-unlocked) .admin-only-action { display: none !important; }
 
-        /* Gate-first privacy */
         body.locked-visitor #cardView,
         body.locked-visitor #pdfView,
         body.locked-visitor #marksheetView,
@@ -175,10 +173,9 @@
                 </div>
             </div>
 
-            <!-- Admin-Only Direct PDF Download Bar -->
             <div class="admin-quick-downloads admin-only-action">
-                <button class="btn btn-sm btn-teal" type="button" onclick="downloadCurrentPdf('mark')">Generate &amp; Download Marksheet PDF</button>
-                <button class="btn btn-sm btn-gold" type="button" onclick="downloadCurrentPdf('cert')">Generate &amp; Download Certificate PDF</button>
+                <button class="btn btn-sm btn-teal" type="button" onclick="downloadCurrentPdf('mark')">Download Marksheet PDF</button>
+                <button class="btn btn-sm btn-gold" type="button" onclick="downloadCurrentPdf('cert')">Download Certificate PDF</button>
             </div>
 
             <h2>Trainee Details</h2>
@@ -213,6 +210,8 @@
                 <div class="row" style="margin:0;">
                     <button class="btn btn-sm" type="button" onclick="setActivePdfType('cert')">Certificate PDF</button>
                     <button class="btn btn-sm btn-accent" type="button" onclick="setActivePdfType('mark')">Marksheet PDF</button>
+                    <button class="btn btn-sm admin-only-action" type="button" onclick="togglePdfOverlays(false)">Hide Overlays</button>
+                    <button class="btn btn-sm btn-accent admin-only-action" type="button" onclick="togglePdfOverlays(true)">Show Overlays</button>
                     <button class="btn btn-sm btn-gold admin-only-action" type="button" onclick="applyCornerPreset()">Corner Auto-Place</button>
                     <button class="btn btn-sm btn-teal admin-only-action" type="button" onclick="downloadCurrentPdf('cert')">Download Certificate PDF</button>
                     <button class="btn btn-sm btn-teal admin-only-action" type="button" onclick="downloadCurrentPdf('mark')">Download Marksheet PDF</button>
@@ -335,7 +334,7 @@
                 </div>
             </form>
             <div style="margin-top:16px; border-top:1px solid #e2e8f0; padding-top:12px;">
-                <h4>Saved Records (Generate &amp; Download PDFs Directly)</h4>
+                <h4>Saved Records</h4>
                 <div id="recordsList"></div>
             </div>
         </div>
@@ -368,15 +367,15 @@
         };
         const refreshNamingHint = () => {
             const names = buildPdfNames(document.getElementById("fRoll").value.trim() || "ROLL");
-            document.getElementById("pdfNamingHint").innerHTML = `PDF Names: <b>${names.certificateName}</b> &amp; <b>${names.marksheetName}</b> (auto-generated if no PDF is uploaded)`;
+            document.getElementById("pdfNamingHint").innerHTML = `PDF Names: <b>${names.certificateName}</b> &amp; <b>${names.marksheetName}</b>`;
         };
         document.getElementById("fRoll").addEventListener("input", refreshNamingHint);
 
-        function openDB() { return new Promise((res, rej) => { const r = indexedDB.open("portal_clean_v10", 1); r.onupgradeneeded = () => r.result.createObjectStore("records", { keyPath: "roll" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+        function openDB() { return new Promise((res, rej) => { const r = indexedDB.open("portal_clean_v11", 1); r.onupgradeneeded = () => r.result.createObjectStore("records", { keyPath: "roll" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
         async function putRecord(rec) { const db = await openDB(); const tx = db.transaction("records", "readwrite"); tx.objectStore("records").put(rec); return new Promise((r, e) => { tx.oncomplete = r; tx.onerror = e; }); }
         async function getRecord(roll) { const db = await openDB(); const tx = db.transaction("records", "readonly"); const rec = await new Promise((r) => { const q = tx.objectStore("records").get(roll); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); return rec ? { ...demoRecord, ...rec, pos: { ...cornerPresetPos, ...(rec.pos || {}) } } : (roll === demoRecord.roll ? { ...demoRecord } : null); }
         async function getAllRecords() { const db = await openDB(); const tx = db.transaction("records", "readonly"); const list = await new Promise((r) => { const q = tx.objectStore("records").getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); const map = { [demoRecord.roll]: demoRecord }; list.forEach(i => map[i.roll] = i); return Object.values(map); }
-        async function deleteRecord(roll) { const db = await openDB(); const tx = db.transaction("records", "readwrite"); tx.objectStore("records").delete(roll); await new Promise((r) => tx.oncomplete = r); renderRecordsList(); }
+        async function deleteRecord(roll) { const db = await openDB(); const tx = db.transaction("records", "readwrite"); tx.objectStore("records").delete(roll); await new Promise((r) => { tx.oncomplete = r; }); renderRecordsList(); }
 
         const midController = (() => {
             let stream = null, timer = null;
@@ -433,32 +432,35 @@
         function triggerPdfDownload(rec, type) {
             if (!isAdminUnlocked || !rec) return;
             const names = buildPdfNames(rec.roll);
-            const total = rec.marks.reduce((a, b) => a + Number(b || 0), 0);
-            const pct = (total / 5).toFixed(2);
-            const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(rec.roll)}`;
-            const baseLines = [
-                `Center: ${rec.centerName || "-"}`,
-                `Roll No: ${rec.roll}`,
-                `Name: ${rec.name}`,
-                `Father Name: ${rec.father}`,
-                `Mother Name: ${rec.mother}`,
-                `Trade: ${rec.tradeName} (${rec.tradeCode})`,
-                `DOB: ${rec.dob}`,
-                `Session: ${rec.admissionYear}-${rec.passYear}`,
-                `Marks: ${total}/500 (${pct}%) - Grade ${getGrade(Number(pct))}`,
-                `Verify URL: ${verifyUrl}`
-            ];
-            const blob = type === "cert"
-                ? (rec.certPdf || generateSimplePdfBlob(["TRADE CERTIFICATE", ...baseLines]))
-                : (rec.markPdf || generateSimplePdfBlob(["STATEMENT OF MARKS", ...baseLines]));
+            const uploadedBlob = type === "cert" ? rec.certPdf : rec.markPdf;
+            const filename = type === "cert" ? names.certificateName : names.marksheetName;
+            let blob = uploadedBlob;
+            if (!blob) {
+                const total = rec.marks.reduce((a, b) => a + Number(b || 0), 0);
+                const pct = (total / 5).toFixed(2);
+                const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(rec.roll)}`;
+                const lines = [
+                    `Center: ${rec.centerName || "-"}`, `Roll No: ${rec.roll}`, `Name: ${rec.name}`,
+                    `Father Name: ${rec.father}`, `Mother Name: ${rec.mother}`, `Trade: ${rec.tradeName} (${rec.tradeCode})`,
+                    `DOB: ${rec.dob}`, `Marks: ${total}/500 (${pct}%)`, `Verify URL: ${verifyUrl}`
+                ];
+                blob = generateSimplePdfBlob([type === "cert" ? "TRADE CERTIFICATE" : "STATEMENT OF MARKS", ...lines]);
+            }
             const url = URL.createObjectURL(blob);
-            const a = document.createElement("a"); a.href = url; a.download = type === "cert" ? names.certificateName : names.marksheetName;
+            const a = document.createElement("a"); a.href = url; a.download = filename;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1500);
         }
 
         function downloadCurrentPdf(type) { triggerPdfDownload(currentRec, type); }
         async function downloadRecordPdfByRoll(roll, type) { const rec = await getRecord(roll); triggerPdfDownload(rec, type); }
+
+        function togglePdfOverlays(show) {
+            ["ovRoll","ovName","ovFather","ovMother","ovDob","ovTrade","ovMarks","ovPhoto","ovQrCorner"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = show ? "block" : "none";
+            });
+        }
 
         function enableDrag(elId, kx, ky) {
             const el = document.getElementById(elId), stage = document.getElementById("pdfStage");
