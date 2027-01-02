@@ -1,709 +1,846 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Technical Education & Skill Development Portal</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Training Institute Portal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --brand: #0f4c81;
+            --accent: #e87a1e;
+            --gold: #a67c00;
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --ink: #1f2937;
+            --muted: #64748b;
+            --line: #e2e8f0;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--ink); min-height: 100vh; }
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
-}
+        /* =========================
+           1. PUBLIC FRONT PAGE ONLY
+           ========================= */
+        #publicHome {
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0b1320;
+            padding: 0;
+        }
+        #publicHome img {
+            width: 100%;
+            height: 100vh;
+            object-fit: cover;
+            display: block;
+        }
 
-:root {
-    --navy: #102c54;
-    --blue: #1769aa;
-    --orange: #f28c28;
-    --light: #f3f6fa;
-    --white: #ffffff;
-}
+        /* =========================
+           2. SCANNED PROFILE VIEW
+           ========================= */
+        #profileView {
+            display: none;
+            max-width: 440px;
+            width: 94%;
+            margin: 18px auto 40px;
+        }
+        .profile-logo-bar {
+            background: #fff;
+            border-radius: 12px;
+            padding: 10px 14px;
+            text-align: center;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .profile-logo-bar img {
+            max-height: 90px;
+            max-width: 100%;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+        .trainee-card {
+            background: var(--card);
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+            padding: 22px 20px 26px;
+        }
+        .trainee-card h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 16px;
+        }
+        .avatar-wrap {
+            display: flex;
+            justify-content: center;
+            margin: 8px 0 22px;
+        }
+        .avatar-ring {
+            width: 132px;
+            height: 132px;
+            border-radius: 50%;
+            padding: 3px;
+            border: 3px solid var(--accent);
+            background: #fff;
+            overflow: hidden;
+        }
+        .avatar-ring img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+        }
+        .field {
+            padding: 9px 0 10px;
+            border-bottom: 1px solid #eef2f6;
+        }
+        .field:last-child { border-bottom: none; padding-bottom: 0; }
+        .field-label { font-size: 0.88rem; font-weight: 700; color: #334155; margin-bottom: 2px; }
+        .field-value { font-size: 0.95rem; color: #475569; word-break: break-word; }
 
-body {
-    background: var(--light);
-    color: #263445;
-}
+        /* =========================
+           3. ADMIN TOOLBAR & DOCS
+           ========================= */
+        #adminBar {
+            display: none;
+            background: #0f172a;
+            color: #fff;
+            padding: 10px 16px;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            position: sticky;
+            top: 0;
+            z-index: 500;
+        }
+        body.admin-unlocked #adminBar { display: flex; }
 
-header {
-    background: white;
-    border-bottom: 1px solid #ddd;
-}
+        .btn {
+            background: var(--brand); color: #fff; border: none; padding: 8px 14px;
+            border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+        }
+        .btn-accent { background: var(--accent); }
+        .btn-gold { background: var(--gold); }
+        .btn-teal { background: #0f766e; }
+        .btn-danger { background: #dc2626; }
+        .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
 
-.topbar {
-    background: var(--navy);
-    color: white;
-    padding: 9px 6%;
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-}
+        #docContainer {
+            display: none;
+            max-width: 920px;
+            width: 96%;
+            margin: 18px auto 40px;
+        }
+        .doc-sheet {
+            background: #fff;
+            border: 3px solid #1e293b;
+            padding: 26px 28px;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+            position: relative;
+        }
+        .doc-sheet.cert-sheet {
+            border: 6px double var(--gold);
+        }
+        .doc-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .doc-photo-box {
+            width: 145px;
+            text-align: left;
+        }
+        .doc-photo-box .reg-line {
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #111827;
+        }
+        .doc-photo-box img {
+            width: 92px;
+            height: 112px;
+            object-fit: cover;
+            border: 1.5px solid #334155;
+            display: block;
+            background: #f1f5f9;
+        }
+        .doc-center-logo {
+            flex: 1;
+            text-align: center;
+            padding-top: 4px;
+        }
+        .doc-center-logo img {
+            max-height: 76px;
+            max-width: 240px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 6px;
+        }
+        .doc-center-logo h2 {
+            font-size: 1.15rem;
+            color: #0f172a;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+        .doc-center-logo .doc-sub {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--brand);
+            margin-top: 4px;
+        }
+        .doc-qr-box {
+            width: 145px;
+            text-align: right;
+        }
+        .doc-qr-box .roll-line {
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #111827;
+        }
+        .doc-qr-holder {
+            display: inline-block;
+            padding: 4px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+        }
 
-.brand {
-    padding: 20px 6%;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
+        .meta-grid {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0 18px;
+            font-size: 0.86rem;
+        }
+        .meta-grid td {
+            border-bottom: 1px dashed #cbd5e1;
+            padding: 6px 8px;
+            vertical-align: top;
+        }
+        .meta-label { font-weight: 700; color: #334155; width: 22%; }
+        .meta-val { color: #0f172a; width: 28%; }
 
-.logo {
-    width: 55px;
-    height: 55px;
-    border-radius: 50%;
-    background: var(--navy);
-    color: white;
-    display: grid;
-    place-items: center;
-    font-size: 25px;
-    font-weight: bold;
-    border: 3px solid var(--orange);
-}
+        .marks-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-bottom: 16px;
+        }
+        .marks-table th, .marks-table td {
+            border: 1px solid #334155;
+            padding: 6px 5px;
+            text-align: center;
+        }
+        .marks-table thead th {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .marks-table tfoot td {
+            font-weight: 700;
+            background: #f8fafc;
+        }
 
-.brand h1 {
-    color: var(--navy);
-    font-size: 23px;
-}
+        .doc-result-row {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin: 12px 0 28px;
+        }
+        .doc-footer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 32px;
+            font-size: 0.85rem;
+        }
+        .sign-block { text-align: center; }
+        .sign-line {
+            width: 175px;
+            border-top: 1.5px solid #0f172a;
+            margin-bottom: 4px;
+        }
 
-.brand p {
-    color: #666;
-    font-size: 12px;
-    margin-top: 5px;
-}
+        .cert-body {
+            text-align: center;
+            line-height: 2.1;
+            font-size: 1.05rem;
+            margin: 26px auto;
+            max-width: 720px;
+            color: #1e293b;
+        }
+        .cert-body strong { color: #0f172a; }
 
-nav {
-    background: var(--navy);
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-}
+        /* =========================
+           4. ADMIN MODALS
+           ========================= */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.72);
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 1000;
+        }
+        .modal-box {
+            background: #fff;
+            width: 100%;
+            max-width: 780px;
+            border-radius: 14px;
+            padding: 20px;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+        .fg label { display: block; font-size: 0.74rem; font-weight: 700; color: #475569; margin-bottom: 3px; }
+        .fg input, .fg select { width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.86rem; }
+        .section-title { font-size: 0.9rem; font-weight: 700; color: var(--brand); margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; }
+        .rec-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 8px; flex-wrap: wrap;
+        }
 
-nav a {
-    color: white;
-    text-decoration: none;
-    padding: 15px 17px;
-    font-size: 14px;
-}
-
-nav a:hover {
-    background: var(--orange);
-}
-
-.hero {
-    min-height: 390px;
-    background:
-      linear-gradient(90deg, rgba(9,32,66,.95), rgba(9,32,66,.65)),
-      url("https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1600&q=80");
-    background-size: cover;
-    background-position: center;
-    display: flex;
-    align-items: center;
-    padding: 50px 8%;
-    color: white;
-}
-
-.hero-content {
-    max-width: 650px;
-}
-
-.hero h2 {
-    font-size: 38px;
-    line-height: 1.3;
-    margin-bottom: 15px;
-}
-
-.hero p {
-    line-height: 1.7;
-    margin-bottom: 25px;
-}
-
-.btn {
-    display: inline-block;
-    border: none;
-    padding: 12px 22px;
-    background: var(--orange);
-    color: white;
-    border-radius: 4px;
-    cursor: pointer;
-    text-decoration: none;
-    font-weight: bold;
-}
-
-.btn:hover {
-    opacity: .85;
-}
-
-.section {
-    padding: 55px 7%;
-}
-
-.section-title {
-    text-align: center;
-    color: var(--navy);
-    font-size: 27px;
-    margin-bottom: 12px;
-}
-
-.subtitle {
-    text-align: center;
-    color: #777;
-    margin-bottom: 30px;
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
-    margin-top: -35px;
-    position: relative;
-    padding: 0 7%;
-}
-
-.stat {
-    background: white;
-    text-align: center;
-    padding: 25px 10px;
-    border-radius: 7px;
-    box-shadow: 0 4px 15px #0001;
-}
-
-.stat h3 {
-    font-size: 28px;
-    color: var(--blue);
-    margin-bottom: 8px;
-}
-
-.cards {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 22px;
-}
-
-.card {
-    background: white;
-    padding: 24px;
-    border-radius: 8px;
-    box-shadow: 0 3px 14px #0001;
-    border-top: 4px solid var(--blue);
-}
-
-.card h3 {
-    color: var(--navy);
-    margin-bottom: 12px;
-}
-
-.card p {
-    color: #666;
-    line-height: 1.6;
-    font-size: 14px;
-}
-
-.card .btn {
-    margin-top: 17px;
-    font-size: 13px;
-}
-
-.college-list {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-}
-
-.college {
-    background: white;
-    padding: 20px;
-    border-left: 4px solid var(--orange);
-    border-radius: 5px;
-}
-
-.college h3 {
-    color: var(--navy);
-    margin-bottom: 8px;
-}
-
-.search-area {
-    background: white;
-    padding: 30px;
-    border-radius: 8px;
-    max-width: 750px;
-    margin: auto;
-    box-shadow: 0 4px 15px #0001;
-}
-
-input, select {
-    width: 100%;
-    padding: 13px;
-    margin: 9px 0 15px;
-    border: 1px solid #ccd4df;
-    border-radius: 5px;
-    font-size: 15px;
-}
-
-label {
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.result-box {
-    margin-top: 20px;
-    padding: 18px;
-    background: #eef7ff;
-    border-left: 4px solid var(--blue);
-    display: none;
-    line-height: 1.8;
-}
-
-footer {
-    background: var(--navy);
-    color: white;
-    text-align: center;
-    padding: 35px 15px;
-    line-height: 1.8;
-}
-
-#adminPanel {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    background: rgba(0,0,0,.75);
-    overflow-y: auto;
-    padding: 30px 15px;
-}
-
-.admin-box {
-    background: white;
-    max-width: 550px;
-    margin: 20px auto;
-    padding: 25px;
-    border-radius: 8px;
-}
-
-.close {
-    float: right;
-    cursor: pointer;
-    font-size: 22px;
-}
-
-@media(max-width: 800px) {
-    .stats {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .cards {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .hero h2 {
-        font-size: 29px;
-    }
-}
-
-@media(max-width: 550px) {
-    .cards, .college-list {
-        grid-template-columns: 1fr;
-    }
-
-    .brand h1 {
-        font-size: 17px;
-    }
-
-    nav a {
-        padding: 12px 10px;
-        font-size: 12px;
-    }
-
-    .hero {
-        min-height: 350px;
-    }
-
-    .section {
-        padding: 40px 5%;
-    }
-}
-</style>
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            body { background: #fff !important; }
+            #publicHome, #adminBar, #profileView, .modal { display: none !important; }
+            #docContainer { display: block !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; }
+            .doc-sheet { box-shadow: none !important; }
+        }
+    </style>
 </head>
-
 <body>
 
-<header>
-    <div class="topbar">
-        <span>Technical Education Portal</span>
-        <span>Student Services | Help Desk</span>
+    <!-- 1. PUBLIC FRONT PAGE: ONLY COLLEGE IMAGE -->
+    <section id="publicHome">
+        <img id="collegeBannerImg" src="college.jpg" alt="Institute">
+    </section>
+
+    <!-- 2. ADMIN-ONLY TOP BAR (Unlocked with Ctrl + Shift + A) -->
+    <div id="adminBar">
+        <button class="btn btn-accent" onclick="openAdminModal()">Admin Panel</button>
+        <button class="btn" onclick="showView('profile')">Trainee Profile</button>
+        <button class="btn btn-teal" onclick="showView('marksheet')">Marksheet View</button>
+        <button class="btn btn-gold" onclick="showView('certificate')">Certificate View</button>
+        <button class="btn" onclick="window.print()">Print / Save PDF</button>
+        <button class="btn btn-danger" onclick="logoutAdmin()">Lock</button>
     </div>
 
-    <div class="brand">
-        <div class="logo">T</div>
-        <div>
-            <h1>TECHNICAL EDUCATION BOARD</h1>
-            <p>ITI • SKILL DEVELOPMENT • VOCATIONAL TRAINING</p>
+    <!-- 3. QR SCANNED TRAINEE PROFILE VIEW -->
+    <section id="profileView">
+        <div class="profile-logo-bar">
+            <img class="site-logo" src="logo.png" alt="Logo">
+        </div>
+        <div class="trainee-card">
+            <h2>Trainee Details</h2>
+            <div class="avatar-wrap">
+                <div class="avatar-ring">
+                    <img id="pPhoto" src="" alt="Candidate Photo">
+                </div>
+            </div>
+            <div class="field"><div class="field-label">Roll No</div><div class="field-value" id="pRoll"></div></div>
+            <div class="field"><div class="field-label">Registration No</div><div class="field-value" id="pReg"></div></div>
+            <div class="field"><div class="field-label">Name</div><div class="field-value" id="pName"></div></div>
+            <div class="field"><div class="field-label">Father Name</div><div class="field-value" id="pFather"></div></div>
+            <div class="field"><div class="field-label">Mother Name</div><div class="field-value" id="pMother"></div></div>
+            <div class="field"><div class="field-label">Date of Birth</div><div class="field-value" id="pDob"></div></div>
+            <div class="field"><div class="field-label">Trade Name</div><div class="field-value" id="pTrade"></div></div>
+            <div class="field"><div class="field-label">NSQF Level</div><div class="field-value" id="pNsqf"></div></div>
+            <div class="field"><div class="field-label">Trainee Type</div><div class="field-value" id="pType"></div></div>
+            <div class="field"><div class="field-label">Session / Exam Month-Year</div><div class="field-value" id="pExamMY"></div></div>
+            <div class="field"><div class="field-label">Institute Name &amp; Address</div><div class="field-value" id="pInstitute"></div></div>
+            <div class="field"><div class="field-label">Total Marks</div><div class="field-value" id="pTotal"></div></div>
+            <div class="field"><div class="field-label">Result</div><div class="field-value" id="pResult"></div></div>
+            <div class="field"><div class="field-label">Result / Issue Date</div><div class="field-value" id="pIssueDate"></div></div>
+        </div>
+    </section>
+
+    <!-- 4. MARKSHEET & CERTIFICATE PRINTABLE VIEW -->
+    <section id="docContainer">
+        <!-- Marksheet -->
+        <div class="doc-sheet" id="marksheetSheet" style="display:none;">
+            <div class="doc-top-row">
+                <div class="doc-photo-box">
+                    <div class="reg-line">Reg No: <span id="mReg"></span></div>
+                    <img id="mPhoto" src="" alt="Photo">
+                </div>
+                <div class="doc-center-logo">
+                    <img class="site-logo" src="logo.png" alt="Logo">
+                    <h2 id="mInstTitle"></h2>
+                    <div class="doc-sub">STATEMENT OF MARKS</div>
+                </div>
+                <div class="doc-qr-box">
+                    <div class="roll-line">Roll No: <span id="mRoll"></span></div>
+                    <div class="doc-qr-holder"><div id="mQrBox"></div></div>
+                </div>
+            </div>
+
+            <table class="meta-grid">
+                <tr>
+                    <td class="meta-label">Name</td><td class="meta-val" id="mName"></td>
+                    <td class="meta-label">Date of Birth</td><td class="meta-val" id="mDob"></td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Father / Guardian Name</td><td class="meta-val" id="mFather"></td>
+                    <td class="meta-label">Mother Name</td><td class="meta-val" id="mMother"></td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Trade Name</td><td class="meta-val" id="mTrade"></td>
+                    <td class="meta-label">Exam Month-Year</td><td class="meta-val" id="mExamMY"></td>
+                </tr>
+                <tr>
+                    <td class="meta-label">NSQF Level</td><td class="meta-val" id="mNsqf"></td>
+                    <td class="meta-label">Trainee Type</td><td class="meta-val" id="mType"></td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Institute Name &amp; Address</td>
+                    <td class="meta-val" colspan="3" id="mInstAddr"></td>
+                </tr>
+            </table>
+
+            <table class="marks-table">
+                <thead>
+                    <tr>
+                        <th rowspan="2">S.No.</th>
+                        <th rowspan="2">Year</th>
+                        <th colspan="2">Trade Theory</th>
+                        <th colspan="2">Employability Skills</th>
+                        <th colspan="2">Trade Practical</th>
+                        <th colspan="2">Formative Assessment</th>
+                        <th colspan="2">Total</th>
+                    </tr>
+                    <tr>
+                        <th>Max</th><th>Secured</th>
+                        <th>Max</th><th>Secured</th>
+                        <th>Max</th><th>Secured</th>
+                        <th>Max</th><th>Secured</th>
+                        <th>Max</th><th>Secured</th>
+                    </tr>
+                </thead>
+                <tbody id="mMarksBody"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="2">Total</td>
+                        <td>200</td><td id="mtTT"></td>
+                        <td>100</td><td id="mtES"></td>
+                        <td>500</td><td id="mtTP"></td>
+                        <td>400</td><td id="mtFA"></td>
+                        <td>1200</td><td id="mtGrand"></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="doc-result-row">
+                <div>RESULT DATE: <span id="mResultDate"></span></div>
+                <div>RESULT: <span id="mResultStatus"></span></div>
+            </div>
+
+            <div class="doc-footer-row">
+                <div>Place: <span id="mPlace"></span></div>
+                <div class="sign-block">
+                    <div class="sign-line"></div>
+                    <strong>Controller of Examination</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Certificate -->
+        <div class="doc-sheet cert-sheet" id="certificateSheet" style="display:none;">
+            <div class="doc-top-row">
+                <div class="doc-photo-box">
+                    <div class="reg-line">Reg No: <span id="cReg"></span></div>
+                    <img id="cPhoto" src="" alt="Photo">
+                </div>
+                <div class="doc-center-logo">
+                    <img class="site-logo" src="logo.png" alt="Logo">
+                    <h2 id="cInstTitle"></h2>
+                    <div class="doc-sub" style="color:var(--gold);">TRADE CERTIFICATE</div>
+                </div>
+                <div class="doc-qr-box">
+                    <div class="roll-line">Roll No: <span id="cRoll"></span></div>
+                    <div class="doc-qr-holder"><div id="cQrBox"></div></div>
+                </div>
+            </div>
+
+            <p class="cert-body" id="cStatement"></p>
+
+            <div class="doc-result-row">
+                <div>ISSUE DATE: <span id="cIssueDate"></span></div>
+                <div>GRADE / RESULT: <span id="cResult"></span></div>
+            </div>
+
+            <div class="doc-footer-row">
+                <div>Place: <span id="cPlace"></span></div>
+                <div class="sign-block">
+                    <div class="sign-line"></div>
+                    <strong>Principal / Authorized Signatory</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. ADMIN LOGIN MODAL -->
+    <div class="modal" id="loginModal">
+        <div class="modal-box" style="max-width:340px;">
+            <h3 style="margin-bottom:10px;">Admin Login</h3>
+            <input type="password" id="adminPassInput" placeholder="Enter Password" style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:7px; margin-bottom:10px;">
+            <div style="display:flex; gap:8px;">
+                <button class="btn" style="flex:1;" onclick="verifyAdmin()">Login</button>
+                <button class="btn btn-danger" onclick="closeModals()">Cancel</button>
+            </div>
         </div>
     </div>
 
-    <nav>
-        <a href="#home">Home</a>
-        <a href="#about">About</a>
-        <a href="#colleges">ITI Colleges</a>
-        <a href="#courses">Courses</a>
-        <a href="#student">Student</a>
-        <a href="#results">Results</a>
-        <a href="#verification">Verification</a>
-    </nav>
-</header>
+    <!-- 6. ADMIN PANEL MODAL -->
+    <div class="modal" id="adminModal">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3>Admin Panel — Add / Edit Trainee Record</h3>
+                <button class="btn btn-danger btn-sm" onclick="closeModals()">Close</button>
+            </div>
 
-<section class="hero" id="home">
-    <div class="hero-content">
-        <h2>Welcome to Technical Education & Skill Development</h2>
-        <p>
-            Explore technical education, vocational training,
-            ITI courses and student services through one portal.
-        </p>
-        <a href="#courses" class="btn">Explore Courses</a>
-        <a href="#results" class="btn">Check Result</a>
-    </div>
-</section>
+            <div class="section-title">Site Branding (Saved in Browser)</div>
+            <div class="grid">
+                <div class="fg"><label>Front Page College Photo</label><input type="file" id="fCollegePhoto" accept="image/*"></div>
+                <div class="fg"><label>Personal Logo (logo.png)</label><input type="file" id="fLogoPng" accept="image/*"></div>
+            </div>
 
-<div class="stats">
-    <div class="stat">
-        <h3>25+</h3>
-        <p>ITI Colleges</p>
-    </div>
-    <div class="stat">
-        <h3>12+</h3>
-        <p>Technical Trades</p>
-    </div>
-    <div class="stat">
-        <h3>5000+</h3>
-        <p>Students</p>
-    </div>
-    <div class="stat">
-        <h3>100+</h3>
-        <p>Training Programs</p>
-    </div>
-</div>
+            <form onsubmit="saveStudent(event)">
+                <div class="section-title">Trainee Details</div>
+                <div class="grid">
+                    <div class="fg"><label>Roll No *</label><input id="fRoll" required placeholder="e.g. R236598564254"></div>
+                    <div class="fg"><label>Registration No</label><input id="fReg" placeholder="e.g. R236598564254"></div>
+                    <div class="fg"><label>Name *</label><input id="fName" required></div>
+                    <div class="fg"><label>Father Name *</label><input id="fFather" required></div>
+                    <div class="fg"><label>Mother Name</label><input id="fMother"></div>
+                    <div class="fg"><label>Date of Birth *</label><input id="fDob" required placeholder="e.g. 14-Aug-2004"></div>
+                    <div class="fg"><label>Trade Name *</label><input id="fTrade" required value="Fitter (NSQF)"></div>
+                    <div class="fg"><label>NSQF Level</label><input id="fNsqf" value="5.0"></div>
+                    <div class="fg"><label>Trainee Type</label><input id="fType" value="REGULAR"></div>
+                    <div class="fg"><label>Exam Month-Year</label><input id="fExamMY" value="Aug-2026"></div>
+                    <div class="fg"><label>Institute Name</label><input id="fInstName" value="Your Training Institute"></div>
+                    <div class="fg"><label>Institute Address</label><input id="fInstAddr" value="West Bengal, India"></div>
+                    <div class="fg"><label>Place</label><input id="fPlace" value="Kolkata"></div>
+                    <div class="fg"><label>Result / Issue Date</label><input id="fIssueDate" value="02-Jan-2027"></div>
+                    <div class="fg"><label>Candidate Photo</label><input type="file" id="fCandPhoto" accept="image/*"></div>
+                </div>
 
-<section class="section" id="about">
-    <h2 class="section-title">About Technical Education</h2>
-    <p class="subtitle">
-        A demonstration portal for technical and vocational education.
-    </p>
+                <div class="section-title">Year 1 Marks (Max: TT 100 | ES 50 | TP 250 | FA 200)</div>
+                <div class="grid">
+                    <div class="fg"><label>Trade Theory (100)</label><input id="y1tt" type="number" min="0" max="100" value="75"></div>
+                    <div class="fg"><label>Employability Skills (50)</label><input id="y1es" type="number" min="0" max="50" value="33"></div>
+                    <div class="fg"><label>Trade Practical (250)</label><input id="y1tp" type="number" min="0" max="250" value="185"></div>
+                    <div class="fg"><label>Formative Assessment (200)</label><input id="y1fa" type="number" min="0" max="200" value="181"></div>
+                </div>
 
-    <div class="card">
-        <h3>Our Education Mission</h3>
-        <p>
-            Our objective is to provide a digital information platform
-            for technical education, ITI courses, student information,
-            examination results and certificate verification.
-        </p>
-    </div>
-</section>
+                <div class="section-title">Year 2 Marks (Max: TT 100 | ES 50 | TP 250 | FA 200)</div>
+                <div class="grid">
+                    <div class="fg"><label>Trade Theory (100)</label><input id="y2tt" type="number" min="0" max="100" value="62"></div>
+                    <div class="fg"><label>Employability Skills (50)</label><input id="y2es" type="number" min="0" max="50" value="35"></div>
+                    <div class="fg"><label>Trade Practical (250)</label><input id="y2tp" type="number" min="0" max="250" value="224"></div>
+                    <div class="fg"><label>Formative Assessment (200)</label><input id="y2fa" type="number" min="0" max="200" value="158"></div>
+                </div>
 
-<section class="section" id="courses">
-    <h2 class="section-title">Popular ITI Trades</h2>
-    <p class="subtitle">Explore technical and vocational training courses.</p>
+                <div style="display:flex; gap:8px; margin-top:14px;">
+                    <button class="btn" style="flex:1;" type="submit">Save &amp; Generate Marksheet / Certificate</button>
+                    <button class="btn btn-accent" type="button" onclick="resetForm()">Clear</button>
+                </div>
+            </form>
 
-    <div class="cards">
-        <div class="card">
-            <h3>Electrician</h3>
-            <p>Electrical installation, wiring, maintenance and safety.</p>
-        </div>
-
-        <div class="card">
-            <h3>Fitter</h3>
-            <p>Mechanical fitting, tools, machines and assembly.</p>
-        </div>
-
-        <div class="card">
-            <h3>Welder</h3>
-            <p>Welding techniques, fabrication and workshop practices.</p>
-        </div>
-
-        <div class="card">
-            <h3>Computer Operator</h3>
-            <p>Computer applications, data entry and office technology.</p>
-        </div>
-
-        <div class="card">
-            <h3>Machinist</h3>
-            <p>Machine operation, production and workshop technology.</p>
-        </div>
-
-        <div class="card">
-            <h3>Diesel Mechanic</h3>
-            <p>Engine maintenance, repair and mechanical systems.</p>
+            <div class="section-title" style="margin-top:18px;">Saved Trainees</div>
+            <div id="recordsList"></div>
         </div>
     </div>
-</section>
 
-<section class="section" id="colleges">
-    <h2 class="section-title">ITI College Directory</h2>
-    <p class="subtitle">Sample college directory for demonstration.</p>
+    <script>
+        const ADMIN_PASS = "admin123";
+        const fallbackCollege = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='700'%3E%3Crect width='1200' height='700' fill='%230f172a'/%3E%3Ctext x='600' y='340' text-anchor='middle' fill='%23e2e8f0' font-size='44' font-family='Arial' font-weight='bold'%3EINSTITUTE CAMPUS%3C/text%3E%3Ctext x='600' y='395' text-anchor='middle' fill='%2394a3b8' font-size='22' font-family='Arial'%3EUpload your college photo in Admin Panel%3C/text%3E%3C/svg%3E";
+        const fallbackLogo = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='80'%3E%3Crect width='260' height='80' rx='10' fill='%230f4c81'/%3E%3Ctext x='130' y='48' text-anchor='middle' fill='%23ffffff' font-size='22' font-family='Arial' font-weight='bold'%3ELOGO.PNG%3C/text%3E%3C/svg%3E";
+        const fallbackAvatar = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Crect width='140' height='140' fill='%23e5e7eb'/%3E%3Ccircle cx='70' cy='52' r='26' fill='%239ca3af'/%3E%3Cpath d='M24 128c0-26 20-40 46-40s46 14 46 40' fill='%239ca3af'/%3E%3C/svg%3E";
 
-    <div class="college-list">
-        <div class="college">
-            <h3>Central Technical Training Institute</h3>
-            <p>Location: Kolkata, West Bengal</p>
-            <p>Trades: Fitter, Electrician</p>
-        </div>
+        let isAdmin = false;
+        let currentRecord = null;
+        let uploadedPhoto = "";
+        let editingPhoto = "";
 
-        <div class="college">
-            <h3>Modern Industrial Training Centre</h3>
-            <p>Location: Howrah, West Bengal</p>
-            <p>Trades: Welder, Machinist</p>
-        </div>
+        // Apply saved branding images
+        function applyBranding() {
+            const cImg = document.getElementById("collegeBannerImg");
+            const savedCollege = localStorage.getItem("portal_college_photo");
+            cImg.src = savedCollege || "college.jpg";
+            cImg.onerror = () => { cImg.src = fallbackCollege; };
 
-        <div class="college">
-            <h3>Advanced Skill Development Institute</h3>
-            <p>Location: Durgapur, West Bengal</p>
-            <p>Trades: Electrician, Fitter</p>
-        </div>
+            const savedLogo = localStorage.getItem("portal_logo_png");
+            document.querySelectorAll("img.site-logo").forEach(img => {
+                img.src = savedLogo || "logo.png";
+                img.onerror = () => { img.src = fallbackLogo; };
+            });
+        }
 
-        <div class="college">
-            <h3>Technical Vocational College</h3>
-            <p>Location: Asansol, West Bengal</p>
-            <p>Trades: Diesel Mechanic, COPA</p>
-        </div>
-    </div>
-</section>
+        document.getElementById("fCollegePhoto").addEventListener("change", (e) => {
+            const f = e.target.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = (ev) => { localStorage.setItem("portal_college_photo", ev.target.result); applyBranding(); };
+            rd.readAsDataURL(f);
+        });
+        document.getElementById("fLogoPng").addEventListener("change", (e) => {
+            const f = e.target.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = (ev) => { localStorage.setItem("portal_logo_png", ev.target.result); applyBranding(); };
+            rd.readAsDataURL(f);
+        });
+        document.getElementById("fCandPhoto").addEventListener("change", (e) => {
+            const f = e.target.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = (ev) => { uploadedPhoto = ev.target.result; };
+            rd.readAsDataURL(f);
+        });
 
-<section class="section" id="student">
-    <h2 class="section-title">Student Information</h2>
-    <p class="subtitle">Search a sample student record by Student ID.</p>
+        // IndexedDB
+        function openDB() {
+            return new Promise((res, rej) => {
+                const req = indexedDB.open("training_portal_db_v1", 1);
+                req.onupgradeneeded = () => req.result.createObjectStore("students", { keyPath: "roll" });
+                req.onsuccess = () => res(req.result);
+                req.onerror = () => rej(req.error);
+            });
+        }
+        async function dbPut(rec) {
+            const db = await openDB();
+            const tx = db.transaction("students", "readwrite");
+            tx.objectStore("students").put(rec);
+            return new Promise((r, e) => { tx.oncomplete = r; tx.onerror = e; });
+        }
+        async function dbGet(roll) {
+            const db = await openDB();
+            const tx = db.transaction("students", "readonly");
+            return new Promise((r) => {
+                const q = tx.objectStore("students").get(roll);
+                q.onsuccess = () => r(q.result || null);
+                q.onerror = () => r(null);
+            });
+        }
+        async function dbAll() {
+            const db = await openDB();
+            const tx = db.transaction("students", "readonly");
+            return new Promise((r) => {
+                const q = tx.objectStore("students").getAll();
+                q.onsuccess = () => r(q.result || []);
+                q.onerror = () => r([]);
+            });
+        }
+        async function dbDelete(roll) {
+            const db = await openDB();
+            const tx = db.transaction("students", "readwrite");
+            tx.objectStore("students").delete(roll);
+            await new Promise((r) => { tx.oncomplete = r; });
+            renderRecordsList();
+        }
 
-    <div class="search-area">
-        <label>Enter Student ID</label>
-        <input type="text" id="studentId" placeholder="Example: MTEB-2027-001">
-        <button class="btn" onclick="searchStudent()">Search Student</button>
-        <div class="result-box" id="studentResult"></div>
-    </div>
-</section>
+        // Keyboard shortcut for Admin Login: Ctrl + Shift + A
+        document.addEventListener("keydown", (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+                e.preventDefault();
+                document.getElementById("loginModal").style.display = "flex";
+                document.getElementById("adminPassInput").focus();
+            }
+        });
 
-<section class="section" id="results">
-    <h2 class="section-title">Examination Result</h2>
-    <p class="subtitle">Check the sample examination result.</p>
+        function verifyAdmin() {
+            if (document.getElementById("adminPassInput").value === ADMIN_PASS) {
+                isAdmin = true;
+                document.body.classList.add("admin-unlocked");
+                closeModals();
+                openAdminModal();
+            } else {
+                alert("Invalid password");
+            }
+        }
+        function logoutAdmin() {
+            isAdmin = false;
+            document.body.classList.remove("admin-unlocked");
+            document.getElementById("profileView").style.display = "none";
+            document.getElementById("docContainer").style.display = "none";
+            document.getElementById("publicHome").style.display = "flex";
+        }
+        function openAdminModal() {
+            renderRecordsList();
+            document.getElementById("adminModal").style.display = "flex";
+        }
+        function closeModals() {
+            document.getElementById("loginModal").style.display = "none";
+            document.getElementById("adminModal").style.display = "none";
+        }
+        function resetForm() {
+            document.querySelector("#adminModal form").reset();
+            uploadedPhoto = ""; editingPhoto = "";
+        }
 
-    <div class="search-area">
-        <label>Student Roll Number</label>
-        <input type="text" id="rollNumber" placeholder="Enter Roll Number">
-        <button class="btn" onclick="checkResult()">Check Result</button>
-        <div class="result-box" id="resultOutput"></div>
-    </div>
-</section>
+        function calcTotals(r) {
+            const tt = Number(r.y1tt) + Number(r.y2tt);
+            const es = Number(r.y1es) + Number(r.y2es);
+            const tp = Number(r.y1tp) + Number(r.y2tp);
+            const fa = Number(r.y1fa) + Number(r.y2fa);
+            const y1tot = Number(r.y1tt) + Number(r.y1es) + Number(r.y1tp) + Number(r.y1fa);
+            const y2tot = Number(r.y2tt) + Number(r.y2es) + Number(r.y2tp) + Number(r.y2fa);
+            const grand = tt + es + tp + fa;
+            const pct = ((grand / 1200) * 100).toFixed(2);
+            const pass = r.y1tt >= 33 && r.y2tt >= 33 && r.y1es >= 17 && r.y2es >= 17 && r.y1tp >= 150 && r.y2tp >= 150 && r.y1fa >= 120 && r.y2fa >= 120;
+            return { tt, es, tp, fa, y1tot, y2tot, grand, pct, status: pass ? "Pass" : "Fail" };
+        }
 
-<section class="section" id="verification">
-    <h2 class="section-title">Certificate Verification</h2>
-    <p class="subtitle">Verify a sample certificate record.</p>
+        function populateAll(r) {
+            currentRecord = r;
+            const t = calcTotals(r);
+            const photo = r.photo || fallbackAvatar;
+            const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(r.roll)}`;
+            const set = (id, v) => document.getElementById(id).textContent = v || "-";
 
-    <div class="search-area">
-        <label>Certificate Number</label>
-        <input type="text" id="certificateNumber" placeholder="Enter Certificate Number">
-        <button class="btn" onclick="verifyCertificate()">Verify Certificate</button>
-        <div class="result-box" id="certificateOutput"></div>
-    </div>
-</section>
+            // Profile View
+            document.getElementById("pPhoto").src = photo;
+            set("pRoll", r.roll); set("pReg", r.reg || r.roll); set("pName", r.name);
+            set("pFather", r.father); set("pMother", r.mother); set("pDob", r.dob);
+            set("pTrade", r.trade); set("pNsqf", r.nsqf); set("pType", r.type);
+            set("pExamMY", r.examMY); set("pInstitute", `${r.instName}, ${r.instAddr}`);
+            set("pTotal", `${t.grand} / 1200 (${t.pct}%)`); set("pResult", t.status); set("pIssueDate", r.issueDate);
 
-<footer>
-    <h3>TECHNICAL EDUCATION PORTAL</h3>
-    <p>Independent educational demonstration project</p>
-    <p>Not affiliated with Skill India or any government authority.</p>
-    <p>© 2027 Technical Education Portal Demo</p>
-</footer>
+            // Marksheet View
+            document.getElementById("mPhoto").src = photo;
+            set("mReg", r.reg || r.roll); set("mRoll", r.roll); set("mInstTitle", r.instName);
+            set("mName", r.name); set("mDob", r.dob); set("mFather", r.father); set("mMother", r.mother);
+            set("mTrade", r.trade); set("mExamMY", r.examMY); set("mNsqf", r.nsqf); set("mType", r.type);
+            set("mInstAddr", `${r.instName}, ${r.instAddr}`);
+            document.getElementById("mMarksBody").innerHTML =
+                `<tr><td>1</td><td>Year 1</td><td>100</td><td>${r.y1tt}</td><td>50</td><td>${r.y1es}</td><td>250</td><td>${r.y1tp}</td><td>200</td><td>${r.y1fa}</td><td>600</td><td>${t.y1tot}</td></tr>` +
+                `<tr><td>2</td><td>Year 2</td><td>100</td><td>${r.y2tt}</td><td>50</td><td>${r.y2es}</td><td>250</td><td>${r.y2tp}</td><td>200</td><td>${r.y2fa}</td><td>600</td><td>${t.y2tot}</td></tr>`;
+            set("mtTT", t.tt); set("mtES", t.es); set("mtTP", t.tp); set("mtFA", t.fa); set("mtGrand", t.grand);
+            set("mResultDate", r.issueDate); set("mResultStatus", t.status); set("mPlace", r.place);
+            document.getElementById("mQrBox").innerHTML = "";
+            new QRCode(document.getElementById("mQrBox"), { text: verifyUrl, width: 92, height: 92 });
 
-<!-- Hidden Admin Panel -->
-<div id="adminPanel">
-    <div class="admin-box">
-        <span class="close" onclick="closeAdmin()">×</span>
-        <h2>Administrator Login</h2>
-        <p>Demo administration area</p>
+            // Certificate View
+            document.getElementById("cPhoto").src = photo;
+            set("cReg", r.reg || r.roll); set("cRoll", r.roll); set("cInstTitle", r.instName);
+            document.getElementById("cStatement").innerHTML =
+                `This is to certify that <strong>${r.name}</strong>, son/daughter of <strong>${r.father}</strong> ` +
+                `and <strong>${r.mother || "-"}</strong>, born on <strong>${r.dob}</strong>, holding Roll No. <strong>${r.roll}</strong>, ` +
+                `has successfully completed the training course in <strong>${r.trade}</strong> (NSQF Level ${r.nsqf}) at ` +
+                `<strong>${r.instName}</strong>, securing <strong>${t.grand}/1200 (${t.pct}%)</strong> in the <strong>${r.examMY}</strong> examination.`;
+            set("cIssueDate", r.issueDate); set("cResult", t.status); set("cPlace", r.place);
+            document.getElementById("cQrBox").innerHTML = "";
+            new QRCode(document.getElementById("cQrBox"), { text: verifyUrl, width: 92, height: 92 });
 
-        <label>Username</label>
-        <input id="adminUsername" placeholder="Username">
+            applyBranding();
+        }
 
-        <label>Password</label>
-        <input id="adminPassword" type="password" placeholder="Password">
+        function showView(mode) {
+            document.getElementById("publicHome").style.display = "none";
+            document.getElementById("profileView").style.display = mode === "profile" ? "block" : "none";
+            document.getElementById("docContainer").style.display = (mode === "marksheet" || mode === "certificate") ? "block" : "none";
+            document.getElementById("marksheetSheet").style.display = mode === "marksheet" ? "block" : "none";
+            document.getElementById("certificateSheet").style.display = mode === "certificate" ? "block" : "none";
+        }
 
-        <button class="btn" onclick="adminLogin()">Login</button>
+        async function saveStudent(e) {
+            e.preventDefault();
+            const roll = document.getElementById("fRoll").value.trim().toUpperCase();
+            const prev = (await dbGet(roll)) || {};
+            const rec = {
+                roll,
+                reg: document.getElementById("fReg").value.trim() || roll,
+                name: document.getElementById("fName").value.trim(),
+                father: document.getElementById("fFather").value.trim(),
+                mother: document.getElementById("fMother").value.trim(),
+                dob: document.getElementById("fDob").value.trim(),
+                trade: document.getElementById("fTrade").value.trim(),
+                nsqf: document.getElementById("fNsqf").value.trim(),
+                type: document.getElementById("fType").value.trim(),
+                examMY: document.getElementById("fExamMY").value.trim(),
+                instName: document.getElementById("fInstName").value.trim(),
+                instAddr: document.getElementById("fInstAddr").value.trim(),
+                place: document.getElementById("fPlace").value.trim(),
+                issueDate: document.getElementById("fIssueDate").value.trim(),
+                y1tt: Number(document.getElementById("y1tt").value || 0),
+                y1es: Number(document.getElementById("y1es").value || 0),
+                y1tp: Number(document.getElementById("y1tp").value || 0),
+                y1fa: Number(document.getElementById("y1fa").value || 0),
+                y2tt: Number(document.getElementById("y2tt").value || 0),
+                y2es: Number(document.getElementById("y2es").value || 0),
+                y2tp: Number(document.getElementById("y2tp").value || 0),
+                y2fa: Number(document.getElementById("y2fa").value || 0),
+                photo: uploadedPhoto || editingPhoto || prev.photo || fallbackAvatar
+            };
+            uploadedPhoto = ""; editingPhoto = "";
+            await dbPut(rec);
+            populateAll(rec);
+            closeModals();
+            showView("marksheet");
+        }
 
-        <div id="adminArea" style="display:none;margin-top:25px">
-            <h3>Add Student Record</h3>
+        async function editStudent(roll) {
+            const r = await dbGet(roll); if (!r) return;
+            const set = (id, v) => document.getElementById(id).value = v ?? "";
+            set("fRoll", r.roll); set("fReg", r.reg); set("fName", r.name); set("fFather", r.father);
+            set("fMother", r.mother); set("fDob", r.dob); set("fTrade", r.trade); set("fNsqf", r.nsqf);
+            set("fType", r.type); set("fExamMY", r.examMY); set("fInstName", r.instName); set("fInstAddr", r.instAddr);
+            set("fPlace", r.place); set("fIssueDate", r.issueDate);
+            set("y1tt", r.y1tt); set("y1es", r.y1es); set("y1tp", r.y1tp); set("y1fa", r.y1fa);
+            set("y2tt", r.y2tt); set("y2es", r.y2es); set("y2tp", r.y2tp); set("y2fa", r.y2fa);
+            editingPhoto = r.photo || ""; uploadedPhoto = "";
+        }
 
-            <label>Student Name</label>
-            <input id="newName" placeholder="Student name">
+        async function renderRecordsList() {
+            const list = await dbAll();
+            const box = document.getElementById("recordsList");
+            if (!list.length) {
+                box.innerHTML = "<div style='color:#64748b;font-size:0.85rem;'>No records saved yet.</div>";
+                return;
+            }
+            box.innerHTML = list.map(r => `
+                <div class="rec-item">
+                    <div><strong>${r.roll}</strong> — ${r.name}</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="btn btn-sm" onclick="openRec('${r.roll}','profile')">Profile</button>
+                        <button class="btn btn-sm btn-teal" onclick="openRec('${r.roll}','marksheet')">Marksheet</button>
+                        <button class="btn btn-sm btn-gold" onclick="openRec('${r.roll}','certificate')">Certificate</button>
+                        <button class="btn btn-sm btn-accent" onclick="editStudent('${r.roll}')">Edit</button>
+                        <button class="btn btn-sm btn-danger" onclick="dbDelete('${r.roll}')">Delete</button>
+                    </div>
+                </div>
+            `).join("");
+        }
 
-            <label>Student ID</label>
-            <input id="newId" placeholder="Student ID">
+        async function openRec(roll, mode) {
+            const r = await dbGet(roll); if (!r) return;
+            populateAll(r);
+            closeModals();
+            showView(mode);
+        }
 
-            <label>Course</label>
-            <input id="newCourse" placeholder="Course">
-
-            <label>Marks</label>
-            <input id="newMarks" type="number" placeholder="Marks">
-
-            <button class="btn" onclick="addStudent()">Save Student</button>
-            <p id="adminMessage"></p>
-        </div>
-    </div>
-</div>
-
-<script>
-const defaultStudents = [
-    {
-        id: "MTEB-2027-001",
-        name: "Ahamed Seikh",
-        roll: "2027001",
-        course: "ITI Fitter",
-        college: "Central Technical Training Institute",
-        marks: 425,
-        total: 500,
-        certificate: "CERT-2027-001"
-    },
-    {
-        id: "MTEB-2027-002",
-        name: "Rahul Das",
-        roll: "2027002",
-        course: "ITI Electrician",
-        college: "Modern Industrial Training Centre",
-        marks: 390,
-        total: 500,
-        certificate: "CERT-2027-002"
-    }
-];
-
-function getStudents() {
-    const saved = localStorage.getItem("demoStudents");
-    return saved ? JSON.parse(saved) : defaultStudents;
-}
-
-function searchStudent() {
-    const id = document.getElementById("studentId").value.trim();
-    const student = getStudents().find(s => s.id.toLowerCase() === id.toLowerCase());
-    const box = document.getElementById("studentResult");
-
-    box.style.display = "block";
-
-    if (!student) {
-        box.innerHTML = "Student record not found.";
-        return;
-    }
-
-    box.innerHTML = `
-        <h3>Student Profile</h3>
-        <b>Name:</b> ${student.name}<br>
-        <b>Student ID:</b> ${student.id}<br>
-        <b>Course:</b> ${student.course}<br>
-        <b>College:</b> ${student.college || "Demo College"}<br>
-        <b>Marks:</b> ${student.marks}/${student.total || 500}
-    `;
-}
-
-function checkResult() {
-    const roll = document.getElementById("rollNumber").value.trim();
-    const student = getStudents().find(s => s.roll === roll);
-    const box = document.getElementById("resultOutput");
-
-    box.style.display = "block";
-
-    if (!student) {
-        box.innerHTML = "Result not found.";
-        return;
-    }
-
-    const percentage = (student.marks / (student.total || 500)) * 100;
-
-    box.innerHTML = `
-        <h3>Examination Result</h3>
-        Name: ${student.name}<br>
-        Roll Number: ${student.roll}<br>
-        Course: ${student.course}<br>
-        Marks: ${student.marks}/${student.total || 500}<br>
-        Percentage: ${percentage.toFixed(2)}%
-    `;
-}
-
-function verifyCertificate() {
-    const cert = document.getElementById("certificateNumber").value.trim();
-    const student = getStudents().find(s => s.certificate === cert);
-    const box = document.getElementById("certificateOutput");
-
-    box.style.display = "block";
-
-    if (!student) {
-        box.innerHTML = "Certificate record not found in demo database.";
-        return;
-    }
-
-    box.innerHTML = `
-        <h3>Demo Certificate Record Found</h3>
-        Name: ${student.name}<br>
-        Student ID: ${student.id}<br>
-        Course: ${student.course}<br>
-        Certificate No: ${student.certificate}
-    `;
-}
-
-// Hidden shortcut: Ctrl + Shift + A
-document.addEventListener("keydown", function(event) {
-    if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "a") {
-        event.preventDefault();
-        document.getElementById("adminPanel").style.display = "block";
-    }
-});
-
-function closeAdmin() {
-    document.getElementById("adminPanel").style.display = "none";
-}
-
-function adminLogin() {
-    const username = document.getElementById("adminUsername").value;
-    const password = document.getElementById("adminPassword").value;
-
-    // Demo only: these credentials are visible in source code.
-    if (username === "admin" && password === "admin123") {
-        document.getElementById("adminArea").style.display = "block";
-        alert("Demo Admin Login Successful");
-    } else {
-        alert("Incorrect username or password");
-    }
-}
-
-function addStudent() {
-    const name = document.getElementById("newName").value.trim();
-    const id = document.getElementById("newId").value.trim();
-    const course = document.getElementById("newCourse").value.trim();
-    const marks = Number(document.getElementById("newMarks").value);
-
-    if (!name || !id || !course || !Number.isFinite(marks) || marks < 0) {
-        alert("Please enter valid student details.");
-        return;
-    }
-
-    const students = getStudents();
-
-    if (students.some(s => s.id.toLowerCase() === id.toLowerCase())) {
-        alert("Student ID already exists.");
-        return;
-    }
-
-    students.push({
-        id,
-        name,
-        course,
-        marks,
-        total: 500,
-        roll: id,
-        certificate: "DEMO-" + id
-    });
-
-    localStorage.setItem("demoStudents", JSON.stringify(students));
-
-    document.getElementById("adminMessage").innerText =
-        "Demo student record saved in this browser.";
-
-    alert("Student record added successfully.");
-}
-</script>
-
+        window.onload = async () => {
+            applyBranding();
+            const rollParam = new URLSearchParams(location.search).get("roll");
+            if (rollParam) {
+                const r = await dbGet(rollParam.toUpperCase());
+                if (r) {
+                    populateAll(r);
+                    showView("profile");
+                }
+            }
+        };
+    </script>
 </body>
 </html>
 
-HTML
