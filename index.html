@@ -32,16 +32,18 @@
         .btn {
             background: var(--brand); color: #fff; border: none; padding: 9px 14px;
             border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem; text-decoration: none;
+            display: inline-block;
         }
+        .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
         .btn-accent { background: var(--accent); }
         .btn-gold { background: var(--gold); }
         .btn-danger { background: #dc2626; }
         .btn-teal { background: #0f766e; }
 
-        body:not(.admin-unlocked) #downloadCertPdfBtn,
-        body:not(.admin-unlocked) #downloadMarkPdfBtn,
+        /* Admin-only download & print controls */
         body:not(.admin-unlocked) .admin-only-action { display: none !important; }
 
+        /* Gate-first privacy */
         body.locked-visitor #cardView,
         body.locked-visitor #pdfView,
         body.locked-visitor #marksheetView,
@@ -71,7 +73,12 @@
         .tabs { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; justify-content: center; }
         .trainee-card, .panel-card { background: var(--card); border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.06); padding: 22px 20px 26px; margin-top: 12px; }
         .panel-card { display: none; }
-        .trainee-card h2 { font-size: 1.45rem; font-weight: 700; color: #202124; margin-bottom: 18px; }
+        .trainee-card h2 { font-size: 1.45rem; font-weight: 700; color: #202124; margin-bottom: 14px; }
+
+        .admin-quick-downloads {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+            padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+        }
 
         .avatar-wrap { display: flex; justify-content: center; margin: 10px 0 24px; }
         .avatar-ring { width: 132px; height: 132px; border-radius: 50%; padding: 3px; border: 3px solid var(--accent); background: #fff; overflow: hidden; }
@@ -103,7 +110,7 @@
         .sign-line { width: 170px; border-top: 2px solid #0f172a; margin-top: 24px; margin-bottom: 4px; }
 
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68); align-items: center; justify-content: center; padding: 14px; z-index: 1000; }
-        .modal-box { background: #fff; width: 100%; max-width: 720px; border-radius: 14px; padding: 20px; max-height: 92vh; overflow-y: auto; }
+        .modal-box { background: #fff; width: 100%; max-width: 760px; border-radius: 14px; padding: 20px; max-height: 92vh; overflow-y: auto; }
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
         .fg label { display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 3px; }
         .fg input { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; }
@@ -111,7 +118,7 @@
         .rec-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 8px; flex-wrap: wrap; }
 
         @media print {
-            .top-logo-header, #midSection, .surface-scanner-wrap, #viewTabs, .modal { display: none !important; }
+            .top-logo-header, #midSection, .surface-scanner-wrap, #viewTabs, .admin-quick-downloads, .modal { display: none !important; }
             body { background: #fff; padding: 0; }
             .trainee-card, .panel-card { box-shadow: none; padding: 0; }
             .ov-text { border: none; box-shadow: none; background: transparent; }
@@ -147,7 +154,9 @@
             <button class="btn btn-accent" onclick="switchView('pdf')">PDF &amp; QR Studio</button>
             <button class="btn" onclick="switchView('marksheet')">Marksheet</button>
             <button class="btn btn-gold" onclick="switchView('certificate')">Certificate</button>
-            <button class="btn btn-teal admin-only-action" onclick="window.print()">Print</button>
+            <button class="btn btn-teal admin-only-action" onclick="downloadCurrentPdf('mark')">Download Marksheet PDF</button>
+            <button class="btn btn-teal admin-only-action" onclick="downloadCurrentPdf('cert')">Download Certificate PDF</button>
+            <button class="btn admin-only-action" onclick="window.print()">Print</button>
         </div>
 
         <section class="trainee-card" id="cardView">
@@ -164,6 +173,12 @@
                     <input id="surfaceRollInput" placeholder="Switch Roll No">
                     <button class="btn btn-accent" onclick="surfaceController.verify()">Switch</button>
                 </div>
+            </div>
+
+            <!-- Admin-Only Direct PDF Download Bar -->
+            <div class="admin-quick-downloads admin-only-action">
+                <button class="btn btn-sm btn-teal" type="button" onclick="downloadCurrentPdf('mark')">Generate &amp; Download Marksheet PDF</button>
+                <button class="btn btn-sm btn-gold" type="button" onclick="downloadCurrentPdf('cert')">Generate &amp; Download Certificate PDF</button>
             </div>
 
             <h2>Trainee Details</h2>
@@ -196,11 +211,11 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
                 <h3>PDF Overlay Studio</h3>
                 <div class="row" style="margin:0;">
-                    <button class="btn" type="button" onclick="setActivePdfType('cert')">Certificate PDF</button>
-                    <button class="btn btn-accent" type="button" onclick="setActivePdfType('mark')">Marksheet PDF</button>
-                    <button class="btn btn-gold admin-only-action" type="button" onclick="applyCornerPreset()">Corner Auto-Place</button>
-                    <button class="btn btn-teal admin-only-action" id="downloadCertPdfBtn" type="button" onclick="downloadCurrentPdf('cert')">Download Certificate PDF</button>
-                    <button class="btn btn-teal admin-only-action" id="downloadMarkPdfBtn" type="button" onclick="downloadCurrentPdf('mark')">Download Marksheet PDF</button>
+                    <button class="btn btn-sm" type="button" onclick="setActivePdfType('cert')">Certificate PDF</button>
+                    <button class="btn btn-sm btn-accent" type="button" onclick="setActivePdfType('mark')">Marksheet PDF</button>
+                    <button class="btn btn-sm btn-gold admin-only-action" type="button" onclick="applyCornerPreset()">Corner Auto-Place</button>
+                    <button class="btn btn-sm btn-teal admin-only-action" type="button" onclick="downloadCurrentPdf('cert')">Download Certificate PDF</button>
+                    <button class="btn btn-sm btn-teal admin-only-action" type="button" onclick="downloadCurrentPdf('mark')">Download Marksheet PDF</button>
                 </div>
             </div>
             <div class="pdf-stage" id="pdfStage">
@@ -310,8 +325,8 @@
                     <div class="fg"><label>Subject 4 Marks</label><input id="m4" type="number" min="0" max="100" value="82"></div>
                     <div class="fg"><label>Subject 5 Marks</label><input id="m5" type="number" min="0" max="100" value="86"></div>
                     <div class="fg"><label>Candidate Photo</label><input type="file" id="fPhoto" accept="image/*"></div>
-                    <div class="fg"><label>Certificate PDF</label><input type="file" id="fCertPdf" accept="application/pdf"></div>
-                    <div class="fg"><label>Marksheet PDF</label><input type="file" id="fMarkPdf" accept="application/pdf"></div>
+                    <div class="fg"><label>Certificate PDF (optional)</label><input type="file" id="fCertPdf" accept="application/pdf"></div>
+                    <div class="fg"><label>Marksheet PDF (optional)</label><input type="file" id="fMarkPdf" accept="application/pdf"></div>
                 </div>
                 <div class="naming-note" id="pdfNamingHint"></div>
                 <div class="row" style="margin-top:12px;">
@@ -320,7 +335,7 @@
                 </div>
             </form>
             <div style="margin-top:16px; border-top:1px solid #e2e8f0; padding-top:12px;">
-                <h4>Saved Records</h4>
+                <h4>Saved Records (Generate &amp; Download PDFs Directly)</h4>
                 <div id="recordsList"></div>
             </div>
         </div>
@@ -353,11 +368,11 @@
         };
         const refreshNamingHint = () => {
             const names = buildPdfNames(document.getElementById("fRoll").value.trim() || "ROLL");
-            document.getElementById("pdfNamingHint").innerHTML = `PDF Names: <b>${names.certificateName}</b> &amp; <b>${names.marksheetName}</b>`;
+            document.getElementById("pdfNamingHint").innerHTML = `PDF Names: <b>${names.certificateName}</b> &amp; <b>${names.marksheetName}</b> (auto-generated if no PDF is uploaded)`;
         };
         document.getElementById("fRoll").addEventListener("input", refreshNamingHint);
 
-        function openDB() { return new Promise((res, rej) => { const r = indexedDB.open("portal_clean_v8", 1); r.onupgradeneeded = () => r.result.createObjectStore("records", { keyPath: "roll" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+        function openDB() { return new Promise((res, rej) => { const r = indexedDB.open("portal_clean_v10", 1); r.onupgradeneeded = () => r.result.createObjectStore("records", { keyPath: "roll" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
         async function putRecord(rec) { const db = await openDB(); const tx = db.transaction("records", "readwrite"); tx.objectStore("records").put(rec); return new Promise((r, e) => { tx.oncomplete = r; tx.onerror = e; }); }
         async function getRecord(roll) { const db = await openDB(); const tx = db.transaction("records", "readonly"); const rec = await new Promise((r) => { const q = tx.objectStore("records").get(roll); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); return rec ? { ...demoRecord, ...rec, pos: { ...cornerPresetPos, ...(rec.pos || {}) } } : (roll === demoRecord.roll ? { ...demoRecord } : null); }
         async function getAllRecords() { const db = await openDB(); const tx = db.transaction("records", "readonly"); const list = await new Promise((r) => { const q = tx.objectStore("records").getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); const map = { [demoRecord.roll]: demoRecord }; list.forEach(i => map[i.roll] = i); return Object.values(map); }
@@ -415,18 +430,35 @@
             return new Blob([pdf], { type: "application/pdf" });
         }
 
-        function downloadCurrentPdf(type) {
-            if (!isAdminUnlocked || !currentRec) return;
-            const rec = currentRec, names = buildPdfNames(rec.roll);
+        function triggerPdfDownload(rec, type) {
+            if (!isAdminUnlocked || !rec) return;
+            const names = buildPdfNames(rec.roll);
             const total = rec.marks.reduce((a, b) => a + Number(b || 0), 0);
+            const pct = (total / 5).toFixed(2);
             const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(rec.roll)}`;
-            const baseLines = [`Roll No: ${rec.roll}`, `Name: ${rec.name}`, `Father Name: ${rec.father}`, `Mother Name: ${rec.mother}`, `Trade: ${rec.tradeName} (${rec.tradeCode})`, `DOB: ${rec.dob}`, `Marks: ${total}/500`, `Verify URL: ${verifyUrl}`];
-            const blob = type === "cert" ? (rec.certPdf || generateSimplePdfBlob(["TRADE CERTIFICATE", ...baseLines])) : (rec.markPdf || generateSimplePdfBlob(["STATEMENT OF MARKS", ...baseLines]));
+            const baseLines = [
+                `Center: ${rec.centerName || "-"}`,
+                `Roll No: ${rec.roll}`,
+                `Name: ${rec.name}`,
+                `Father Name: ${rec.father}`,
+                `Mother Name: ${rec.mother}`,
+                `Trade: ${rec.tradeName} (${rec.tradeCode})`,
+                `DOB: ${rec.dob}`,
+                `Session: ${rec.admissionYear}-${rec.passYear}`,
+                `Marks: ${total}/500 (${pct}%) - Grade ${getGrade(Number(pct))}`,
+                `Verify URL: ${verifyUrl}`
+            ];
+            const blob = type === "cert"
+                ? (rec.certPdf || generateSimplePdfBlob(["TRADE CERTIFICATE", ...baseLines]))
+                : (rec.markPdf || generateSimplePdfBlob(["STATEMENT OF MARKS", ...baseLines]));
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a"); a.href = url; a.download = type === "cert" ? names.certificateName : names.marksheetName;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1500);
         }
+
+        function downloadCurrentPdf(type) { triggerPdfDownload(currentRec, type); }
+        async function downloadRecordPdfByRoll(roll, type) { const rec = await getRecord(roll); triggerPdfDownload(rec, type); }
 
         function enableDrag(elId, kx, ky) {
             const el = document.getElementById(elId), stage = document.getElementById("pdfStage");
@@ -491,7 +523,8 @@
             document.getElementById("certStatement").innerHTML = `This is to certify that <strong>${rec.name}</strong>, child of <strong>${rec.father}</strong> and <strong>${rec.mother}</strong>, born on <strong>${rec.dob}</strong>, Roll No. <strong>${rec.roll}</strong>, completed <strong>${rec.tradeName}</strong> (${rec.admissionYear}-${rec.passYear}) with <strong>${pct}%</strong> (<strong>${grade}</strong>).`;
 
             await renderPdfAndOverlays(rec);
-            switchView("card"); document.body.classList.add("clean-card-mode");
+            switchView("card");
+            if (!isAdminUnlocked) document.body.classList.add("clean-card-mode");
         }
 
         function switchView(view) { ["cardView","pdfView","marksheetView","certificateView"].forEach(id => document.getElementById(id).style.display = "none"); document.getElementById(view + "View").style.display = "block"; }
@@ -514,7 +547,20 @@
             uploadedPhoto = ""; editingPhoto = ""; closeModals(); loadRecord(roll);
         }
         async function editRecord(roll) { const r = await getRecord(roll); if (!r) return; const set = (id, v) => document.getElementById(id).value = v || ""; set("fRoll",r.roll); set("fName",r.name); set("fFather",r.father); set("fMother",r.mother); set("fTradeCode",r.tradeCode); set("fTradeName",r.tradeName); set("fAdmissionYear",r.admissionYear); set("fPassYear",r.passYear); set("fDob",r.dob); set("fCenterCode",r.centerCode); set("fCenterName",r.centerName); set("fAddress",r.address); set("fExamAddress",r.examAddress); set("fShift",r.shift); set("fUnit",r.unit); set("fDuration",r.duration); set("fNsqf",r.nsqf); set("fCredits",r.credits); set("fCertified",r.certified); set("fIssueDate",r.issueDate); [1,2,3,4,5].forEach((n,i) => set("m"+n, r.marks[i] ?? 0)); editingPhoto = r.photo || ""; uploadedPhoto = ""; refreshNamingHint(); }
-        async function renderRecordsList() { const list = await getAllRecords(); document.getElementById("recordsList").innerHTML = list.map(r => `<div class="rec-item"><div><strong>${r.roll}</strong> - ${r.name}</div><div class="row" style="margin:0;"><button class="btn" style="padding:5px 10px;font-size:0.8rem;" onclick="closeModals();loadRecord('${r.roll}')">Open</button><button class="btn btn-accent" style="padding:5px 10px;font-size:0.8rem;" onclick="editRecord('${r.roll}')">Edit</button>${r.roll!==demoRecord.roll?`<button class="btn btn-danger" style="padding:5px 10px;font-size:0.8rem;" onclick="deleteRecord('${r.roll}')">Delete</button>`:""}</div></div>`).join(""); }
+        async function renderRecordsList() {
+            const list = await getAllRecords();
+            document.getElementById("recordsList").innerHTML = list.map(r => `
+                <div class="rec-item">
+                    <div><strong>${r.roll}</strong> - ${r.name}</div>
+                    <div class="row" style="margin:0;">
+                        <button class="btn btn-sm" onclick="closeModals();loadRecord('${r.roll}')">Open</button>
+                        <button class="btn btn-sm btn-teal" onclick="downloadRecordPdfByRoll('${r.roll}','mark')">Marksheet PDF</button>
+                        <button class="btn btn-sm btn-gold" onclick="downloadRecordPdfByRoll('${r.roll}','cert')">Certificate PDF</button>
+                        <button class="btn btn-sm btn-accent" onclick="editRecord('${r.roll}')">Edit</button>
+                        ${r.roll!==demoRecord.roll?`<button class="btn btn-sm btn-danger" onclick="deleteRecord('${r.roll}')">Delete</button>`:""}
+                    </div>
+                </div>`).join("");
+        }
 
         window.onload = () => {
             refreshNamingHint();
