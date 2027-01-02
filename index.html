@@ -17,18 +17,40 @@
         * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 0; }
         body { background: var(--bg); color: var(--ink); min-height: 100vh; }
 
-        /* 1. PUBLIC FRONT PAGE: ONLY COLLEGE PHOTO */
-        #publicHome { min-height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center; background: #0b1320; }
-        #publicHome img { width: 100%; height: 100vh; object-fit: cover; display: block; }
+        /* 1. PUBLIC FRONT PAGE: ONLY COLLEGE PHOTO + SOFT CAMPUS BACKDROP */
+        #publicHome {
+            min-height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center;
+            padding: 24px;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(15,76,129,0.22), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(232,122,30,0.16), transparent 45%),
+                linear-gradient(180deg, #dbe4ee 0%, #eef2f6 100%);
+        }
+        #publicHome img {
+            width: 100%; max-width: 1120px; max-height: 88vh; object-fit: cover;
+            border-radius: 16px; box-shadow: 0 18px 45px rgba(15,23,42,0.18); display: block;
+        }
 
         /* 2. SCANNED PROFILE VIEW */
         #profileView { display: none; max-width: 440px; width: 94%; margin: 18px auto 40px; }
-        .profile-logo-bar { background: #fff; border-radius: 12px; padding: 12px 14px; text-align: center; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-        .profile-logo-bar img { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto; border: 2px solid #cbd5e1; }
-        .trainee-card { background: var(--card); border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.08); padding: 22px 20px 26px; }
+        .profile-logo-bar {
+            background: #fff; border-radius: 12px; padding: 12px 14px; text-align: center;
+            margin-bottom: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .profile-logo-bar img {
+            width: 108px; height: 108px; border-radius: 50%; object-fit: cover;
+            display: block; margin: 0 auto; border: 2px solid #cbd5e1;
+        }
+        .trainee-card {
+            background: var(--card); border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.08); padding: 22px 20px 26px;
+        }
         .trainee-card h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 16px; }
         .avatar-wrap { display: flex; justify-content: center; margin: 8px 0 22px; }
-        .avatar-ring { width: 132px; height: 132px; border-radius: 50%; padding: 3px; border: 3px solid var(--accent); background: #fff; overflow: hidden; }
+        .avatar-ring {
+            width: 132px; height: 132px; border-radius: 50%; padding: 3px;
+            border: 3px solid var(--accent); background: #fff; overflow: hidden;
+        }
         .avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
         .field { padding: 9px 0 10px; border-bottom: 1px solid #eef2f6; }
         .field:last-child { border-bottom: none; padding-bottom: 0; }
@@ -49,16 +71,12 @@
         .btn-danger { background: #dc2626; }
         .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
 
-        /* 4. EXACT BACKGROUND OVERLAY SHEET (A4 LANDSCAPE RATIO) */
+        /* 4. BACKGROUND + OVERLAY SHEET */
         #docContainer { display: none; max-width: 1120px; width: 96%; margin: 16px auto 40px; }
         .sheet-canvas {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 1.414 / 1;
-            background: #ffffff;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
-            overflow: hidden;
-            border: 1px solid #cbd5e1;
+            position: relative; width: 100%; aspect-ratio: 1.414 / 1;
+            background: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            overflow: hidden; border: 1px solid #cbd5e1;
         }
         .sheet-bg {
             position: absolute; inset: 0; width: 100%; height: 100%;
@@ -107,11 +125,12 @@
     <div id="adminBar">
         <button class="btn btn-accent" onclick="openAdminModal()">Admin Panel</button>
         <button class="btn" onclick="showView('profile')">Trainee Profile</button>
-        <button class="btn btn-teal" onclick="showView('marksheet')">Marksheet Overlay</button>
-        <button class="btn btn-gold" onclick="showView('certificate')">Certificate Overlay</button>
+        <button class="btn btn-teal" onclick="showView('marksheet')">Marksheet</button>
+        <button class="btn btn-gold" onclick="showView('certificate')">Certificate</button>
+        <button class="btn btn-teal" onclick="downloadDocPdf('mark')">Download Marksheet PDF</button>
+        <button class="btn btn-gold" onclick="downloadDocPdf('cert')">Download Certificate PDF</button>
         <button class="btn" onclick="document.body.classList.toggle('hide-guides')">Toggle Box Guide</button>
-        <button class="btn" onclick="resetPositions()">Reset Positions</button>
-        <button class="btn btn-teal" onclick="window.print()">Print / Save PDF</button>
+        <button class="btn" onclick="window.print()">Print / Save PDF</button>
         <button class="btn btn-danger" onclick="logoutAdmin()">Lock</button>
     </div>
 
@@ -138,14 +157,13 @@
         </div>
     </section>
 
-    <!-- 4. EXACT BACKGROUND + DRAGGABLE OVERLAYS -->
+    <!-- 4. MARKSHEET & CERTIFICATE OVERLAYS -->
     <section id="docContainer">
-        <!-- MARKSHEET OVERLAY -->
         <div class="sheet-canvas" id="marksheetSheet" style="display:none;">
             <img class="sheet-bg" id="msBgImg" src="marksheet_bg.jpg" alt="">
             <div class="layer txt" data-key="msReg" style="left:14%; top:15%;"></div>
             <div class="layer photo-box" data-key="msPhoto" style="left:12%; top:27%;"><img id="msPhoto" src="" alt=""></div>
-            <div class="layer logo-box" data-key="msLogo" style="left:50%; top:14%;"><img id="msLogoImg" src="logo.png" alt=""></div>
+            <div class="layer logo-box" data-key="msLogo" style="left:50%; top:14%;"><img class="doc-shared-logo" src="logo.png" alt=""></div>
             <div class="layer txt" data-key="msRoll" style="left:86%; top:15%;"></div>
             <div class="layer qr-box" data-key="msQr" style="left:86%; top:27%;"><div id="msQrBox"></div></div>
 
@@ -159,7 +177,6 @@
             <div class="layer txt" data-key="msNsqf" style="left:75%; top:51%;"></div>
             <div class="layer txt" data-key="msType" style="left:87%; top:51%;"></div>
 
-            <!-- Year 1 & Year 2 Marks -->
             <div class="layer txt" data-key="y1tt" style="left:31%; top:65%;"></div>
             <div class="layer txt" data-key="y1es" style="left:45%; top:65%;"></div>
             <div class="layer txt" data-key="y1tp" style="left:60%; top:65%;"></div>
@@ -183,10 +200,9 @@
             <div class="layer txt" data-key="msPlace" style="left:16%; top:90%;"></div>
         </div>
 
-        <!-- CERTIFICATE OVERLAY -->
         <div class="sheet-canvas" id="certificateSheet" style="display:none;">
             <img class="sheet-bg" id="certBgImg" src="certificate_bg.jpg" alt="">
-            <div class="layer logo-box" data-key="certLogo" style="left:50%; top:15%;"><img id="certLogoImg" src="logo.png" alt=""></div>
+            <div class="layer logo-box" data-key="certLogo" style="left:50%; top:15%;"><img class="doc-shared-logo" src="logo.png" alt=""></div>
             <div class="layer photo-box" data-key="certPhoto" style="left:13%; top:28%;"><img id="certPhoto" src="" alt=""></div>
             <div class="layer qr-box" data-key="certQr" style="left:87%; top:28%;"><div id="certQrBox"></div></div>
             <div class="layer txt" data-key="certName" style="left:50%; top:46%;"></div>
@@ -212,22 +228,21 @@
     <div class="modal" id="adminModal">
         <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h3>Admin Panel — Background Templates, Logos &amp; Records</h3>
+                <h3>Admin Panel — Templates, Logos &amp; Records</h3>
                 <button class="btn btn-danger btn-sm" onclick="closeModals()">Close</button>
             </div>
 
-            <div class="section-title">Background Templates &amp; Separate Logos</div>
+            <div class="section-title">Front Photo, Separate Profile Logo &amp; Shared Doc Logo</div>
             <div class="grid">
                 <div class="fg"><label>Front Page College Photo</label><input type="file" id="fCollegePhoto" accept="image/*"></div>
-                <div class="fg"><label>Scan Profile Logo (Round)</label><input type="file" id="fProfileLogo" accept="image/*"></div>
-                <div class="fg"><label>Marksheet Background (No Govt Logo)</label><input type="file" id="fMsBg" accept="image/*"></div>
-                <div class="fg"><label>Marksheet Personal Logo</label><input type="file" id="fMsLogo" accept="image/*"></div>
+                <div class="fg"><label>Profile Logo (Scan Card)</label><input type="file" id="fProfileLogo" accept="image/*"></div>
+                <div class="fg"><label>Marksheet &amp; Certificate Logo</label><input type="file" id="fDocLogo" accept="image/*"></div>
+                <div class="fg"><label>Marksheet Background</label><input type="file" id="fMsBg" accept="image/*"></div>
                 <div class="fg"><label>Certificate Background</label><input type="file" id="fCertBg" accept="image/*"></div>
-                <div class="fg"><label>Certificate Personal Logo</label><input type="file" id="fCertLogo" accept="image/*"></div>
             </div>
 
             <form onsubmit="saveStudent(event)">
-                <div class="section-title">Trainee Details</div>
+                <div class="section-title">Trainee Details (Single Photo Used Everywhere)</div>
                 <div class="grid">
                     <div class="fg"><label>Roll No *</label><input id="fRoll" required></div>
                     <div class="fg"><label>Registration No</label><input id="fReg"></div>
@@ -243,7 +258,7 @@
                     <div class="fg"><label>Institute Name &amp; Address</label><input id="fInst" value="Your Training Institute, WB"></div>
                     <div class="fg"><label>Place</label><input id="fPlace" value="Kolkata"></div>
                     <div class="fg"><label>Result / Issue Date</label><input id="fDate" value="02-Jan-2027"></div>
-                    <div class="fg"><label>Candidate Photo</label><input type="file" id="fPhoto" accept="image/*"></div>
+                    <div class="fg"><label>Student Photo</label><input type="file" id="fPhoto" accept="image/*"></div>
                 </div>
 
                 <div class="section-title">Year 1 Marks</div>
@@ -275,24 +290,34 @@
 
     <script>
         const ADMIN_PASS = "admin123";
-        const fallbackCollege = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='700'%3E%3Crect width='1200' height='700' fill='%230f172a'/%3E%3Ctext x='600' y='360' text-anchor='middle' fill='%23e2e8f0' font-size='40' font-family='Arial'%3EINSTITUTE CAMPUS%3C/text%3E%3C/svg%3E";
+        const fallbackCollege = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='700'%3E%3Crect width='1200' height='700' fill='%230f172a'/%3E%3Ctext x='600' y='360' text-anchor='middle' fill='%23e2e8f0' font-size='40' font-family='Arial'%3ECOLLEGE PHOTO%3C/text%3E%3C/svg%3E";
         const fallbackLogo = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='64'%3E%3Crect width='200' height='64' rx='8' fill='%230f4c81'/%3E%3Ctext x='100' y='39' text-anchor='middle' fill='%23fff' font-size='20' font-family='Arial'%3ELOGO%3C/text%3E%3C/svg%3E";
         const fallbackAvatar = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Crect width='140' height='140' fill='%23e5e7eb'/%3E%3Ccircle cx='70' cy='52' r='26' fill='%239ca3af'/%3E%3Cpath d='M24 128c0-26 20-40 46-40s46 14 46 40' fill='%239ca3af'/%3E%3C/svg%3E";
 
-        let isAdmin = false, uploadedPhoto = "", editingPhoto = "";
+        let isAdmin = false, uploadedPhoto = "", editingPhoto = "", activeRecord = null;
 
         function applyAssets() {
-            const setImg = (id, key, def, fb) => {
-                const el = document.getElementById(id);
-                el.src = localStorage.getItem(key) || def;
-                el.onerror = () => { el.src = fb; };
-            };
-            setImg("collegeBannerImg", "portal_college_photo", "college.jpg", fallbackCollege);
-            setImg("profileLogoImg", "portal_profile_logo", "logo.png", fallbackLogo);
-            setImg("msBgImg", "portal_ms_bg", "marksheet_bg.jpg", "");
-            setImg("msLogoImg", "portal_ms_logo", "logo.png", fallbackLogo);
-            setImg("certBgImg", "portal_cert_bg", "certificate_bg.jpg", "");
-            setImg("certLogoImg", "portal_cert_logo", "logo.png", fallbackLogo);
+            const cImg = document.getElementById("collegeBannerImg");
+            cImg.src = localStorage.getItem("portal_college_photo") || "college.jpg";
+            cImg.onerror = () => { cImg.src = fallbackCollege; };
+
+            const pLogo = document.getElementById("profileLogoImg");
+            pLogo.src = localStorage.getItem("portal_profile_logo") || "logo.png";
+            pLogo.onerror = () => { pLogo.src = fallbackLogo; };
+
+            const docLogoSrc = localStorage.getItem("portal_doc_logo") || "logo.png";
+            document.querySelectorAll("img.doc-shared-logo").forEach(img => {
+                img.src = docLogoSrc;
+                img.onerror = () => { img.src = fallbackLogo; };
+            });
+
+            const msBg = document.getElementById("msBgImg");
+            msBg.src = localStorage.getItem("portal_ms_bg") || "marksheet_bg.jpg";
+            msBg.onerror = () => { msBg.removeAttribute("src"); };
+
+            const certBg = document.getElementById("certBgImg");
+            certBg.src = localStorage.getItem("portal_cert_bg") || "certificate_bg.jpg";
+            certBg.onerror = () => { certBg.removeAttribute("src"); };
         }
 
         function bindFile(id, key) {
@@ -305,10 +330,9 @@
         }
         bindFile("fCollegePhoto", "portal_college_photo");
         bindFile("fProfileLogo", "portal_profile_logo");
+        bindFile("fDocLogo", "portal_doc_logo");
         bindFile("fMsBg", "portal_ms_bg");
-        bindFile("fMsLogo", "portal_ms_logo");
         bindFile("fCertBg", "portal_cert_bg");
-        bindFile("fCertLogo", "portal_cert_logo");
 
         document.getElementById("fPhoto").addEventListener("change", (e) => {
             const f = e.target.files[0]; if (!f) return;
@@ -317,7 +341,6 @@
             rd.readAsDataURL(f);
         });
 
-        // Drag & save positions per layer
         function initDragging() {
             const savedPos = JSON.parse(localStorage.getItem("portal_overlay_pos") || "{}");
             document.querySelectorAll(".layer").forEach(el => {
@@ -339,11 +362,10 @@
                 });
             });
         }
-        function resetPositions() { localStorage.removeItem("portal_overlay_pos"); location.reload(); }
 
         function openDB() {
             return new Promise((res, rej) => {
-                const req = indexedDB.open("training_portal_db_v6", 1);
+                const req = indexedDB.open("training_portal_db_v7", 1);
                 req.onupgradeneeded = () => req.result.createObjectStore("students", { keyPath: "roll" });
                 req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
             });
@@ -352,6 +374,62 @@
         async function dbGet(roll) { const db = await openDB(); const tx = db.transaction("students", "readonly"); return new Promise((ok) => { const q = tx.objectStore("students").get(roll); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }
         async function dbAll() { const db = await openDB(); const tx = db.transaction("students", "readonly"); return new Promise((ok) => { const q = tx.objectStore("students").getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]); }); }
         async function dbDelete(roll) { const db = await openDB(); const tx = db.transaction("students", "readwrite"); tx.objectStore("students").delete(roll); await new Promise((ok) => { tx.oncomplete = ok; }); renderRecordsList(); }
+
+        function generatePdfBlob(lines) {
+            const esc = (s) => String(s || "").replace(/[^\x20-\x7E]/g, " ").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+            let y = 760;
+            const ops = ["BT", "/F1 18 Tf"];
+            lines.forEach((line, i) => {
+                if (i === 1) ops.push("/F1 12 Tf");
+                ops.push(`60 ${y} Td (${esc(line)}) Tj`, "-60 0 Td");
+                y -= i === 0 ? 34 : 22;
+            });
+            ops.push("ET");
+            const stream = ops.join("\n");
+            const objects = [
+                "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+                "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+                "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+                `4 0 obj << /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj`,
+                "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj"
+            ];
+            let pdf = "%PDF-1.4\n"; const offsets = [0];
+            objects.forEach((o) => { offsets.push(pdf.length); pdf += o + "\n"; });
+            const xref = pdf.length;
+            pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+            for (let i = 1; i <= objects.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+            pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+            return new Blob([pdf], { type: "application/pdf" });
+        }
+
+        function downloadDocPdf(type, recOverride = null) {
+            if (!isAdmin) return;
+            const r = recOverride || activeRecord;
+            if (!r) return;
+            const y1tot = r.y1tt + r.y1es + r.y1tp + r.y1fa;
+            const y2tot = r.y2tt + r.y2es + r.y2tp + r.y2fa;
+            const grand = y1tot + y2tot;
+            const verifyUrl = `${location.origin}${location.pathname}?roll=${encodeURIComponent(r.roll)}`;
+            const lines = [
+                type === "cert" ? "TRADE CERTIFICATE" : "CONSOLIDATED STATEMENT OF MARKS",
+                `Roll No: ${r.roll}`, `Reg No: ${r.reg || r.roll}`, `Name: ${r.name}`,
+                `Father: ${r.father}`, `Mother: ${r.mother || "-"}`, `DOB: ${r.dob}`,
+                `Trade: ${r.trade}`, `Session: ${r.session} (${r.examMY})`,
+                `Total Marks: ${grand}/1200`, `Verify URL: ${verifyUrl}`
+            ];
+            const blob = generatePdfBlob(lines);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = type === "cert" ? `${r.roll}_certificate.pdf` : `${r.roll}_marksheet.pdf`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        async function downloadRollPdf(roll, type) {
+            const r = await dbGet(roll);
+            if (r) downloadDocPdf(type, r);
+        }
 
         document.addEventListener("keydown", (e) => {
             if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
@@ -374,6 +452,7 @@
         function resetForm() { document.querySelector("#adminModal form").reset(); uploadedPhoto = ""; editingPhoto = ""; }
 
         function populateAll(r) {
+            activeRecord = r;
             const photo = r.photo || fallbackAvatar;
             const y1tot = r.y1tt + r.y1es + r.y1tp + r.y1fa;
             const y2tot = r.y2tt + r.y2es + r.y2tp + r.y2fa;
@@ -456,6 +535,8 @@
                         <button class="btn btn-sm" onclick="openRec('${r.roll}','profile')">Profile</button>
                         <button class="btn btn-sm btn-teal" onclick="openRec('${r.roll}','marksheet')">Marksheet</button>
                         <button class="btn btn-sm btn-gold" onclick="openRec('${r.roll}','certificate')">Certificate</button>
+                        <button class="btn btn-sm btn-teal" onclick="downloadRollPdf('${r.roll}','mark')">PDF Mark</button>
+                        <button class="btn btn-sm btn-gold" onclick="downloadRollPdf('${r.roll}','cert')">PDF Cert</button>
                         <button class="btn btn-sm btn-accent" onclick="editStudent('${r.roll}')">Edit</button>
                         <button class="btn btn-sm btn-danger" onclick="dbDelete('${r.roll}')">Delete</button>
                     </div>
